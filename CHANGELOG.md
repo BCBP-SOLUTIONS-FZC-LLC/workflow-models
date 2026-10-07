@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0-rc.3] - 2026-10-07
+
 ### Added
 
 - `IOVar.InputValue(vars)` and `IOVar.OutputKey()`: the one rule for an `IOMapping`. An input `Source` of `=name` reads the variable `name` and any other text is a literal; an output `Source` names a key of the producer's result, `=` optional. Connector and call inputs read the author's `=name` through it.
