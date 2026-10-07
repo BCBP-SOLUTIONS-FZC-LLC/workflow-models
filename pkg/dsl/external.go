@@ -34,8 +34,8 @@ func ExternalWaits(c *CompiledCollaboration) []ExternalWait {
 	sent := map[string]bool{}
 	for _, d := range main.Departments {
 		for _, s := range d.Stages {
-			if s.Type == string(enums.StageTypeSendTask) {
-				sent[s.Extras["message"]] = true
+			if name := s.Extras["message"]; s.Type == string(enums.StageTypeSendTask) && name != "" {
+				sent[name] = true
 			}
 		}
 	}

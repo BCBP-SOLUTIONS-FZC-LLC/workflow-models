@@ -47,6 +47,22 @@ func TestExternalWaits(t *testing.T) {
 	}
 }
 
+// A send task that names no message feeds no wait: an unnamed receive task is
+// still an outside wait.
+func TestExternalWaits_UnnamedSendFeedsNothing(t *testing.T) {
+	c := &dsl.CompiledCollaboration{MainPlan: "main", Plans: []*dsl.CompiledPlan{{
+		Name: "main",
+		Departments: []dsl.DepartmentDef{{ID: "Ops", Stages: []dsl.StageDef{
+			{Type: string(enums.StageTypeSendTask), NodeID: "Send"},
+			{Type: string(enums.StageTypeReceiveTask), NodeID: "Receive"},
+		}}},
+	}}}
+	got := dsl.ExternalWaits(c)
+	if len(got) != 1 || got[0].Key != "Ops/Receive" {
+		t.Errorf("ExternalWaits = %#v, want the one receive task", got)
+	}
+}
+
 func TestExternalWaits_NoMainPlan(t *testing.T) {
 	if got := dsl.ExternalWaits(&dsl.CompiledCollaboration{MainPlan: "missing"}); len(got) != 0 {
 		t.Errorf("ExternalWaits of a collaboration with no main plan = %#v, want none", got)
