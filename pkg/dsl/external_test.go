@@ -1,0 +1,60 @@
+package dsl_test
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/pkg/dsl"
+	"github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/pkg/enums"
+)
+
+func externalFixture() *dsl.CompiledCollaboration {
+	return &dsl.CompiledCollaboration{
+		MainPlan: "main",
+		Plans: []*dsl.CompiledPlan{{
+			Name: "main",
+			Departments: []dsl.DepartmentDef{
+				{ID: "Ops", Stages: []dsl.StageDef{
+					{Type: string(enums.StageTypeSendTask), NodeID: "Send_Ack", Extras: map[string]string{"message": "ack"}},
+					{Type: string(enums.StageTypeReceiveTask), NodeID: "Receive_Ack", Extras: map[string]string{"message": "ack"}},
+					{Type: string(enums.StageTypeReceiveTask), NodeID: "Receive_Docs", Extras: map[string]string{"message": "docs"}},
+					{Type: string(enums.StageTypePrep), NodeID: "Prep", BoundaryMessage: &dsl.MessagePath{MessageName: "withdraw", BoundaryID: "Boundary_Withdraw", Interrupting: true, Terminates: true}},
+					{Type: string(enums.StageTypeReview), NodeID: "Review", BoundaryMessage: &dsl.MessagePath{MessageName: "ack", BoundaryID: "Boundary_Ack", Interrupting: false, Terminates: true}},
+				}},
+			},
+			Execution: dsl.ExecutionPlan{Steps: []dsl.ExecutionStep{{
+				SubWorkflow: &dsl.SubWorkflowStep{
+					NodeID: "Sub",
+					MessagePaths: []dsl.MessagePath{
+						{MessageName: "cancel", BoundaryID: "Boundary_Cancel", Interrupting: true, Terminates: true},
+					},
+				},
+			}}},
+		}},
+		SchemaVersion: dsl.CurrentSchemaVersion,
+	}
+}
+
+func TestExternalWaits(t *testing.T) {
+	got := dsl.ExternalWaits(externalFixture())
+	want := []dsl.ExternalWait{
+		{Key: "Ops/Receive_Docs", Message: "docs"},
+		{Key: "Ops/Prep#Boundary_Withdraw", Message: "withdraw", Boundary: true},
+		{Key: "Sub#Boundary_Cancel", Message: "cancel", Boundary: true},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ExternalWaits = %#v, want %#v", got, want)
+	}
+}
+
+func TestExternalWaits_NoMainPlan(t *testing.T) {
+	if got := dsl.ExternalWaits(&dsl.CompiledCollaboration{MainPlan: "missing"}); len(got) != 0 {
+		t.Errorf("ExternalWaits of a collaboration with no main plan = %#v, want none", got)
+	}
+}
+
+func TestWaitKeys(t *testing.T) {
+	if got := dsl.BoundaryWaitKey("Ops/Prep", "B1"); got != "Ops/Prep#B1" {
+		t.Errorf("BoundaryWaitKey = %q", got)
+	}
+}

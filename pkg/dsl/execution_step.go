@@ -23,7 +23,10 @@ type ExecutionStep struct {
 // subProcess, or plain userTask step. The execution service uses MessageName
 // and Interrupting to route at runtime.
 type MessagePath struct {
-	MessageName  string `json:"message_name"`
+	MessageName string `json:"message_name"`
+	// BoundaryID is the BPMN element ID of the boundary event, which an
+	// outside party's answer addresses together with its host.
+	BoundaryID   string `json:"boundary_id,omitempty"`
 	Interrupting bool   `json:"interrupting"`
 	TargetDept   string `json:"target_dept,omitempty"`
 	Terminates   bool   `json:"terminates,omitempty"`

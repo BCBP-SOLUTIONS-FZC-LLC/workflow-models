@@ -43,6 +43,7 @@ func TestCompiledCollaboration_RoundTrip(t *testing.T) {
 								},
 								BoundaryMessage: &dsl.MessagePath{
 									MessageName:  "cancel",
+									BoundaryID:   "Boundary_cancel",
 									Interrupting: true,
 									TargetDept:   "ops",
 								},
