@@ -250,6 +250,7 @@
               ],
               "boundary_message": {
                 "message_name": "review-recalled",
+                "boundary_id": "Review_Recalled",
                 "interrupting": true,
                 "terminates": true
               }
