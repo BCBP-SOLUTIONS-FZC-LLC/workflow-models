@@ -614,3 +614,89 @@ func TestExpandCalls_RefusesABadBoundaryOnAnExclusiveBranch(t *testing.T) {
 		t.Error("ExpandCalls accepted a call boundary on an exclusive branch that neither targets nor terminates")
 	}
 }
+
+// A boundary's Steps are the whole path it leads to, so they take the scope of
+// the plan the boundary belongs to, like any other steps: a module's own
+// boundaries the module's call prefix, a call's own boundaries the caller's.
+func TestExpandCalls_BoundaryStepsTakeTheScopeOfTheirPlan(t *testing.T) {
+	module := &dsl.CompiledPlan{
+		Name: "branchy@v1",
+		Departments: []dsl.DepartmentDef{
+			{ID: "A", Label: "A", Stages: []dsl.StageDef{{
+				Type: "approve", NodeID: "A_T1",
+				BoundaryTimer:   &dsl.BoundaryTimer{Duration: "PT1H", Interrupting: true, TargetDept: "B", Steps: []dsl.ExecutionStep{seq("B")}},
+				BoundaryMessage: &dsl.MessagePath{MessageName: "stop", Interrupting: true, TargetDept: "B", Steps: []dsl.ExecutionStep{seq("B", "A")}},
+			}}},
+			{ID: "B", Label: "B", Stages: []dsl.StageDef{stage("B_T1")}},
+		},
+		Execution: dsl.ExecutionPlan{Steps: []dsl.ExecutionStep{
+			{SubWorkflow: &dsl.SubWorkflowStep{
+				Name:         "inner",
+				Plan:         dsl.ExecutionPlan{Steps: []dsl.ExecutionStep{seq("B")}},
+				ErrorPaths:   []dsl.ErrorPath{{ErrorCode: "E", TargetDept: "A", Steps: []dsl.ExecutionStep{seq("A")}}},
+				TimerPaths:   []dsl.TimerPath{{Duration: "PT2H", TargetDept: "A", Steps: []dsl.ExecutionStep{seq("A")}}},
+				MessagePaths: []dsl.MessagePath{{MessageName: "m", TargetDept: "B", Steps: []dsl.ExecutionStep{seq("B")}}},
+			}},
+			{Sequential: []string{"A"}, MessagePaths: []dsl.MessagePath{{MessageName: "n", TargetDept: "B", Steps: []dsl.ExecutionStep{seq("B")}}}},
+		}},
+	}
+	call := callStep("CA_1", "branchy@v1", map[string]string{"A": "Engineering", "B": "Ops"})
+	call.CallPlan.ErrorPaths = []dsl.ErrorPath{{ErrorCode: "E", TargetDept: "Ops", Steps: []dsl.ExecutionStep{seq("Ops")}}}
+	call.CallPlan.TimerPaths = []dsl.TimerPath{{Duration: "P1D", Interrupting: true, TargetDept: "Ops", Steps: []dsl.ExecutionStep{seq("Ops")}}}
+	call.CallPlan.MessagePaths = []dsl.MessagePath{{MessageName: "cancel", Interrupting: true, TargetDept: "Engineering", Steps: []dsl.ExecutionStep{seq("Engineering")}}}
+	main := expand(t, collab(mainPlan(call), module))
+
+	sw := subWorkflow(t, main.Execution.Steps[0])
+	if sw.ErrorPaths[0].Steps[0].Sequential[0] != "Ops" || sw.TimerPaths[0].Steps[0].Sequential[0] != "Ops" ||
+		sw.MessagePaths[0].Steps[0].Sequential[0] != "Engineering" {
+		t.Errorf("the call's own boundary steps must keep the caller's departments: %+v %+v %+v", sw.ErrorPaths, sw.TimerPaths, sw.MessagePaths)
+	}
+	steps := sw.Plan.Steps
+	inner := steps[0].SubWorkflow
+	if inner.ErrorPaths[0].Steps[0].Sequential[0] != "CA_1::A" || inner.TimerPaths[0].Steps[0].Sequential[0] != "CA_1::A" ||
+		inner.MessagePaths[0].Steps[0].Sequential[0] != "CA_1::B" {
+		t.Errorf("nested sub_workflow boundary steps = %+v", inner)
+	}
+	if got := steps[1].MessagePaths[0].Steps[0].Sequential[0]; got != "CA_1::B" {
+		t.Errorf("step message path steps = %q, want CA_1::B", got)
+	}
+	a := dept(t, main, "CA_1::A").Stages[0]
+	if got := a.BoundaryTimer.Steps[0].Sequential[0]; got != "CA_1::B" {
+		t.Errorf("stage timer steps = %q, want CA_1::B", got)
+	}
+	if got := a.BoundaryMessage.Steps[0].Sequential; len(got) != 2 || got[0] != "CA_1::B" || got[1] != "CA_1::A" {
+		t.Errorf("stage message steps = %v, want [CA_1::B CA_1::A]", got)
+	}
+}
+
+// The walkers that look for calls, outside waits and bad boundaries must look
+// into the path a boundary leads to as well.
+func TestExpandCalls_BoundaryStepsAreWalkedToo(t *testing.T) {
+	escalate := &dsl.CompiledPlan{
+		Name:        "escalate@v1",
+		Departments: []dsl.DepartmentDef{{ID: "Boss", Label: "Boss", Stages: []dsl.StageDef{stage("Esc_T1")}}},
+		Execution:   dsl.ExecutionPlan{Steps: []dsl.ExecutionStep{seq("Boss")}},
+	}
+	main := mainPlan(seq("Engineering"))
+	main.Departments[0].Stages[0].BoundaryTimer = &dsl.BoundaryTimer{
+		Duration: "PT1H", Interrupting: true, TargetDept: "Ops",
+		Steps: []dsl.ExecutionStep{callStep("CA_E", "escalate@v1", nil)},
+	}
+	expanded := expand(t, collab(main, escalate))
+	got := expanded.Departments[0].Stages[0].BoundaryTimer.Steps
+	if len(got) != 1 || got[0].SubWorkflow == nil || got[0].CallPlan != nil {
+		t.Fatalf("a call on a boundary's path must be expanded: %+v", got)
+	}
+
+	bad := mainPlan(seq("Engineering"))
+	bad.Departments[0].Stages[0].BoundaryTimer = &dsl.BoundaryTimer{
+		Duration: "PT1H", Interrupting: true, TargetDept: "Ops",
+		Steps: []dsl.ExecutionStep{{SubWorkflow: &dsl.SubWorkflowStep{
+			Name: "x", Plan: dsl.ExecutionPlan{Steps: []dsl.ExecutionStep{seq("Ops")}},
+			TimerPaths: []dsl.TimerPath{{Duration: "P1D"}},
+		}}},
+	}
+	if _, err := dsl.ExpandCalls(collab(bad), 1000); err == nil {
+		t.Error("a boundary with neither target nor terminates on a boundary's path must be refused")
+	}
+}

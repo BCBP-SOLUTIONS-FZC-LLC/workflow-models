@@ -54,7 +54,11 @@ func ExpandCalls(c *CompiledCollaboration, maxStages int) (*CompiledCollaboratio
 				return nil, err
 			}
 		}
-		steps, err := e.steps(p.Execution.Steps, "", own, []string{p.Name}, nil)
+		chain := []string{p.Name}
+		if err := e.stageBoundarySteps(p.Departments, "", own, chain, nil); err != nil {
+			return nil, err
+		}
+		steps, err := e.steps(p.Execution.Steps, "", own, chain, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -117,17 +121,73 @@ func (e *expander) steps(steps []ExecutionStep, prefix string, local map[string]
 			}
 			sw.Plan.Steps = nested
 			scopePaths(prefix, sw.ErrorPaths, sw.TimerPaths, sw.MessagePaths)
+			if err := e.pathSteps(sw.ErrorPaths, sw.TimerPaths, sw.MessagePaths, prefix, local, chain, down); err != nil {
+				return nil, err
+			}
 		}
 		scopePaths(prefix, nil, nil, st.MessagePaths)
+		if err := e.pathSteps(nil, nil, st.MessagePaths, prefix, local, chain, down); err != nil {
+			return nil, err
+		}
 		if st.CallPlan != nil {
 			sw, err := e.call(st.CallPlan, prefix, local, chain, down[st.CallPlan.NodeID])
 			if err != nil {
 				return nil, err
 			}
 			st.SubWorkflow, st.CallPlan = sw, nil
+			if err := e.pathSteps(sw.ErrorPaths, sw.TimerPaths, sw.MessagePaths, prefix, local, chain, down); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return steps, nil
+}
+
+// pathSteps rewrites the Steps of boundary paths like any other steps of the
+// plan the boundary belongs to.
+func (e *expander) pathSteps(errs []ErrorPath, timers []TimerPath, msgs []MessagePath, prefix string, local map[string]bool, chain []string, down map[string]map[string]string) error {
+	rewrite := func(steps []ExecutionStep) error {
+		_, err := e.steps(steps, prefix, local, chain, down)
+		return err
+	}
+	for i := range errs {
+		if err := rewrite(errs[i].Steps); err != nil {
+			return err
+		}
+	}
+	for i := range timers {
+		if err := rewrite(timers[i].Steps); err != nil {
+			return err
+		}
+	}
+	for i := range msgs {
+		if err := rewrite(msgs[i].Steps); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// stageBoundarySteps rewrites the Steps of the boundaries on the stages of
+// depts, as pathSteps does for a step's boundaries.
+func (e *expander) stageBoundarySteps(depts []DepartmentDef, prefix string, local map[string]bool, chain []string, down map[string]map[string]string) error {
+	for _, d := range depts {
+		for i := range d.Stages {
+			s := &d.Stages[i]
+			var timers []TimerPath
+			var msgs []MessagePath
+			if s.BoundaryTimer != nil {
+				timers = []TimerPath{{Steps: s.BoundaryTimer.Steps}}
+			}
+			if s.BoundaryMessage != nil {
+				msgs = []MessagePath{{Steps: s.BoundaryMessage.Steps}}
+			}
+			if err := e.pathSteps(nil, timers, msgs, prefix, local, chain, down); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // call expands one CallPlan made from a plan whose departments carry
@@ -166,7 +226,11 @@ func (e *expander) call(cp *CallPlanStep, callerPrefix string, local map[string]
 		}
 	}
 
-	steps, err := e.steps(called.Execution.Steps, prefix, calledLocal, append(slices.Clone(chain), cp.Plan), down)
+	calledChain := append(slices.Clone(chain), cp.Plan)
+	if err := e.stageBoundarySteps(called.Departments, prefix, calledLocal, calledChain, down); err != nil {
+		return nil, err
+	}
+	steps, err := e.steps(called.Execution.Steps, prefix, calledLocal, calledChain, down)
 	if err != nil {
 		return nil, err
 	}
@@ -276,6 +340,9 @@ func callNodeIDs(steps []ExecutionStep, into map[string]bool) map[string]bool {
 		if st.SubWorkflow != nil {
 			callNodeIDs(st.SubWorkflow.Plan.Steps, into)
 		}
+		for _, path := range st.BoundarySteps() {
+			callNodeIDs(path, into)
+		}
 	}
 	return into
 }
@@ -307,6 +374,16 @@ func checkBoundaries(p *CompiledPlan) error {
 			if (s.BoundaryTimer != nil && bad(s.BoundaryTimer.TargetDept, s.BoundaryTimer.Terminates)) ||
 				(s.BoundaryMessage != nil && bad(s.BoundaryMessage.TargetDept, s.BoundaryMessage.Terminates)) {
 				return fmt.Errorf("dsl: plan %q: a boundary on stage %q must name a target department or terminate, not both or neither", p.Name, s.NodeID)
+			}
+			if s.BoundaryTimer != nil {
+				if err := checkStepBoundaries(p.Name, s.BoundaryTimer.Steps, bad); err != nil {
+					return err
+				}
+			}
+			if s.BoundaryMessage != nil {
+				if err := checkStepBoundaries(p.Name, s.BoundaryMessage.Steps, bad); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -341,6 +418,11 @@ func checkStepBoundaries(plan string, steps []ExecutionStep, bad func(string, bo
 		}
 		for _, b := range st.Exclusive {
 			if err := checkStepBoundaries(plan, b.Steps, bad); err != nil {
+				return err
+			}
+		}
+		for _, path := range st.BoundarySteps() {
+			if err := checkStepBoundaries(plan, path, bad); err != nil {
 				return err
 			}
 		}

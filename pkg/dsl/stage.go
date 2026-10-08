@@ -25,10 +25,14 @@ type StageDef struct {
 // boundary, it either moves to TargetDept or, with Terminates, ends its path
 // at an end event; ExpandCalls refuses one that does both or neither.
 type BoundaryTimer struct {
+	// BoundaryID is the BPMN element ID of the boundary event.
+	BoundaryID   string `json:"boundary_id,omitempty"`
 	Duration     string `json:"duration"`
 	Interrupting bool   `json:"interrupting"`
 	TargetDept   string `json:"target_dept,omitempty"`
 	Terminates   bool   `json:"terminates,omitempty"`
+	// Steps is the whole path the boundary leads to, as on MessagePath.
+	Steps []ExecutionStep `json:"steps,omitempty"`
 }
 
 // NodeKey names a stage in both services: its department and its NodeID, or

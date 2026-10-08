@@ -38,6 +38,7 @@
               },
               "timer_paths": [
                 {
+                  "boundary_id": "Late",
                   "duration": "P5D",
                   "interrupting": true,
                   "terminates": true

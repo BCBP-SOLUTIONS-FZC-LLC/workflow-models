@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0-rc.4] - 2026-10-08
+
+### Added
+
+- `BoundaryTimer`, `MessagePath`, `TimerPath` and `ErrorPath` carry `Steps`, the whole path the boundary leads to, and `BoundaryID`. An interrupting boundary runs its steps and ends its path; a non-interrupting one runs them beside the host. `ExecutionStep.BoundarySteps()` lists the paths of a step's boundaries.
+
+### Changed
+
+- `ExpandCalls` scopes and expands the steps of boundary paths, and its call, outside-wait and boundary walks look into them.
+- The boundary types hold slices, so they are no longer comparable with `==`.
+
 ## [1.4.0-rc.3] - 2026-10-07
 
 ### Added

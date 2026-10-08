@@ -72,6 +72,9 @@ func subWorkflowWaits(steps []ExecutionStep, sent map[string]bool) []ExternalWai
 		for _, b := range st.Exclusive {
 			waits = append(waits, subWorkflowWaits(b.Steps, sent)...)
 		}
+		for _, path := range st.BoundarySteps() {
+			waits = append(waits, subWorkflowWaits(path, sent)...)
+		}
 	}
 	return waits
 }

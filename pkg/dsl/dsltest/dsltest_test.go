@@ -80,7 +80,7 @@ func TestLibraryCalls(t *testing.T) {
 	}
 	_, review := stage(main, "CA_Eng::Process_Review/Review_Task")
 	if review == nil || review.BoundaryMessage == nil ||
-		*review.BoundaryMessage != (dsl.MessagePath{MessageName: "review-recalled", BoundaryID: "Review_Recalled", Interrupting: true, Terminates: true}) {
+		!reflect.DeepEqual(*review.BoundaryMessage, dsl.MessagePath{MessageName: "review-recalled", BoundaryID: "Review_Recalled", Interrupting: true, Terminates: true}) {
 		t.Errorf("Review_Task's message boundary = %+v, want the module's own review-recalled, terminating", review)
 	}
 }
@@ -102,7 +102,7 @@ func TestLibraryCallBoundaries(t *testing.T) {
 		t.Fatalf("steps = %+v, want CA_Timer, the send task's department, CA_Message", steps)
 	}
 	timer, msg := steps[0].SubWorkflow, steps[2].SubWorkflow
-	if timer.NodeID != "CA_Timer" || !reflect.DeepEqual(timer.TimerPaths, []dsl.TimerPath{{Duration: "P5D", Interrupting: true, Terminates: true}}) {
+	if timer.NodeID != "CA_Timer" || !reflect.DeepEqual(timer.TimerPaths, []dsl.TimerPath{{BoundaryID: "Late", Duration: "P5D", Interrupting: true, Terminates: true}}) {
 		t.Errorf("CA_Timer = %s with timer paths %+v, want one interrupting P5D path that terminates", timer.NodeID, timer.TimerPaths)
 	}
 	if msg.NodeID != "CA_Message" || !reflect.DeepEqual(msg.MessagePaths, []dsl.MessagePath{{MessageName: "withdraw", BoundaryID: "Withdrawn", Interrupting: true, Terminates: true}}) {

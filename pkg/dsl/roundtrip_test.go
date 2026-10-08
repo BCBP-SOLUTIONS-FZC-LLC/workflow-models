@@ -37,6 +37,8 @@ func TestCompiledCollaboration_RoundTrip(t *testing.T) {
 								DueDate:          "P3D",
 								FollowUpDate:     "P1D",
 								BoundaryTimer: &dsl.BoundaryTimer{
+									BoundaryID:   "Boundary_timer",
+									Steps:        []dsl.ExecutionStep{{Sequential: []string{"escalation"}}},
 									Duration:     "72h",
 									Interrupting: true,
 									TargetDept:   "escalation",
@@ -44,6 +46,7 @@ func TestCompiledCollaboration_RoundTrip(t *testing.T) {
 								BoundaryMessage: &dsl.MessagePath{
 									MessageName:  "cancel",
 									BoundaryID:   "Boundary_cancel",
+									Steps:        []dsl.ExecutionStep{{Sequential: []string{"ops"}}},
 									Interrupting: true,
 									TargetDept:   "ops",
 								},
@@ -112,8 +115,8 @@ func TestCompiledCollaboration_RoundTrip(t *testing.T) {
 								Plan:         "prepare_response@v3",
 								Departments:  map[string]string{"Sender": "Bid-No-Bid Review/Tender Business"},
 								Assignees:    map[string]string{"Task_prepare": "018e1f2a-0000-7000-8000-000000000021"},
-								ErrorPaths:   []dsl.ErrorPath{{ErrorCode: "E_REJECT", ShortCircuit: true, TargetDept: "escalation"}, {Terminates: true}},
-								TimerPaths:   []dsl.TimerPath{{Duration: "P5D", Interrupting: true, TargetDept: "escalation"}, {Duration: "P9D", Interrupting: true, Terminates: true}},
+								ErrorPaths:   []dsl.ErrorPath{{BoundaryID: "Boundary_err", ErrorCode: "E_REJECT", ShortCircuit: true, TargetDept: "escalation", Steps: []dsl.ExecutionStep{{Sequential: []string{"escalation"}}}}, {Terminates: true}},
+								TimerPaths:   []dsl.TimerPath{{BoundaryID: "Boundary_t5", Duration: "P5D", Interrupting: true, TargetDept: "escalation", Steps: []dsl.ExecutionStep{{Sequential: []string{"escalation"}}}}, {Duration: "P9D", Interrupting: true, Terminates: true}},
 								MessagePaths: []dsl.MessagePath{{MessageName: "withdraw", Interrupting: true, TargetDept: "ops"}},
 							},
 							IOMapping: &dsl.IOMapping{

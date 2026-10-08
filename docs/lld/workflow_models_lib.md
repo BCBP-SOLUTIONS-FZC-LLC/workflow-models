@@ -136,10 +136,12 @@ One `StageDef` per task/stage in a department's lane segment.
 
 | Field | Type | JSON tag | Purpose |
 | --- | --- | --- | --- |
+| `BoundaryID` | `string` | `boundary_id,omitempty` | The BPMN element ID of the boundary event. |
 | `Duration` | `string` | `duration` | ISO-8601 timer duration. |
 | `Interrupting` | `bool` | `interrupting` | Whether firing cancels the task it's attached to. |
 | `TargetDept` | `string` | `target_dept,omitempty` | Department the timer routes to on fire. |
 | `Terminates` | `bool` | `terminates,omitempty` | True when the boundary's path leads to an end event before any task: firing ends the path instead of moving to a department. Every boundary — this one, `MessagePath`, `ErrorPath` and `TimerPath` — sets exactly one of `TargetDept` and `Terminates`; `ExpandCalls` refuses one that sets both or neither (§2.6). |
+| `Steps` | `[]ExecutionStep` | `steps,omitempty` | The whole path the boundary leads to. When set, an interrupting boundary runs it, in order, in the host's place and then ends its path, so nothing the host would have gone on to runs; a non-interrupting boundary runs it beside the host. When empty, the boundary names only `TargetDept`, whose department runs alone. A path that rejoins the main flow is not carried. `ExpandCalls` scopes it like any other steps of the plan the boundary belongs to, and walks it for calls, outside waits and boundaries (§2.6). |
 
 **Node keys and human tasks.** `NodeKey(deptID, stage)` names a stage across both services: `<deptID>/<NodeID>`, or `<deptID>/<Type>` when the stage has no `NodeID`. In an expanded plan a module task's `deptID` is call-scoped (§2.6), so its key is `<call NodeID>::<department>/<NodeID>`. Execution keys tasks, `override_map` entries and the eligibility check by it; Definition keys its default-assignee rows and its node read by it. `StageDef.CreatesHumanTask()` is false for a connector, a send task and a receive task, and true for every other stage, an unrecognized `Type` included. It decides which stages get an assignee: the stages Execution checks for eligibility at instance start, and those Definition requires a default user for at publish.
 
@@ -211,19 +213,23 @@ Execution: `execution_service.md` §2.6 (Exclusive-Gateway Evaluation) — a sma
 
 | Field | Type | JSON tag | Purpose |
 | --- | --- | --- | --- |
-| `ErrorCode` | `string` | `error_code,omitempty` | BPMN error code to match. |
+| `BoundaryID` | `string` | `boundary_id,omitempty` | The BPMN element ID of the boundary event. |
+| `ErrorCode` | `string` | `error_code,omitempty` | BPMN error code to match, against the error class a stage failed with inside the call or subprocess; a path with no code is the catch-all. |
 | `ShortCircuit` | `bool` | `short_circuit` | Whether this path bypasses remaining subprocess steps. |
 | `TargetDept` | `string` | `target_dept,omitempty` | Department the path routes to on fire. |
 | `Terminates` | `bool` | `terminates,omitempty` | The path ends at an end event (as on `BoundaryTimer`, §2.3). |
+| `Steps` | `[]ExecutionStep` | `steps,omitempty` | The whole path the boundary leads to. When set, an interrupting boundary runs it, in order, in the host's place and then ends its path, so nothing the host would have gone on to runs; a non-interrupting boundary runs it beside the host. When empty, the boundary names only `TargetDept`, whose department runs alone. A path that rejoins the main flow is not carried. `ExpandCalls` scopes it like any other steps of the plan the boundary belongs to, and walks it for calls, outside waits and boundaries (§2.6). |
 
 `TimerPath`:
 
 | Field | Type | JSON tag | Purpose |
 | --- | --- | --- | --- |
+| `BoundaryID` | `string` | `boundary_id,omitempty` | The BPMN element ID of the boundary event. |
 | `Duration` | `string` | `duration` | ISO-8601 timer duration. |
 | `Interrupting` | `bool` | `interrupting` | Whether firing cancels the subprocess. |
 | `TargetDept` | `string` | `target_dept,omitempty` | Department the path routes to on fire. |
 | `Terminates` | `bool` | `terminates,omitempty` | The path ends at an end event (as on `BoundaryTimer`, §2.3). |
+| `Steps` | `[]ExecutionStep` | `steps,omitempty` | The whole path the boundary leads to. When set, an interrupting boundary runs it, in order, in the host's place and then ends its path, so nothing the host would have gone on to runs; a non-interrupting boundary runs it beside the host. When empty, the boundary names only `TargetDept`, whose department runs alone. A path that rejoins the main flow is not carried. `ExpandCalls` scopes it like any other steps of the plan the boundary belongs to, and walks it for calls, outside waits and boundaries (§2.6). |
 
 Execution: `execution_service.md` §2.3 (subProcess and callActivity Constructs) for `SubWorkflowStep`'s nested dispatch, and the same §2.2 boundary-event machinery as `StageDef.BoundaryTimer`/`BoundaryMessage` for `ErrorPath`/`TimerPath`/`MessagePath` attached at the subprocess level.
 
@@ -260,6 +266,7 @@ Execution: applied **entry-only** — inputs are resolved with `IOVar.InputValue
 | `Interrupting` | `bool` | `interrupting` | Whether receipt cancels the attached task/subprocess. |
 | `TargetDept` | `string` | `target_dept,omitempty` | Department the message routes to on receipt. |
 | `Terminates` | `bool` | `terminates,omitempty` | The path ends at an end event (as on `BoundaryTimer`, §2.3). |
+| `Steps` | `[]ExecutionStep` | `steps,omitempty` | The whole path the boundary leads to. When set, an interrupting boundary runs it, in order, in the host's place and then ends its path, so nothing the host would have gone on to runs; a non-interrupting boundary runs it beside the host. When empty, the boundary names only `TargetDept`, whose department runs alone. A path that rejoins the main flow is not carried. `ExpandCalls` scopes it like any other steps of the plan the boundary belongs to, and walks it for calls, outside waits and boundaries (§2.6). |
 
 Execution: the instance-wide, node-keyed message-correlation buffer (§2.1 above), including cross-sibling-parallel-branch correlation, with one accepted residual — a consumed message survives a force-back past its sending branch; the re-fire becomes a fresh pending entry (`execution_service.md` §8.2's worked example).
 
@@ -552,3 +559,4 @@ One row per §12 gap — Blocker (must exist before the `v1.0.0` tag) or Deferre
 | 2.14 | 2026-10-02 | **Exclusive branches carry their steps; departments are lane segments** (§1, §2.2, §2.3, §2.5, §2.6, §2.7, Appendix B). `ExclusiveBranch.Steps` holds a forward branch's work up to the join and is run instead of `Target`: a branch could name only one department and stage, so a call or subprocess on it, a second lane, or an inner gateway had no place in the plan. `ExpandCalls` expands calls inside branch steps, follows `Assignees` paths through them, and checks their boundaries. A `DepartmentDef` is a stretch of one lane on one path, keyed by the lane's name, then `<lane>~<n>`: a department was a whole lane, and running it ran every task in the lane, so a flow returning to a lane, or two branches in one lane, ran tasks out of the order the arrows give. New golden `FlowOrder` (§2.7). §1 and Appendix B name the release. Released as `v1.4.0-rc.1`. |
 | 2.15 | 2026-10-02 | **One pool runs** (§1, §2.1, §2.2, §2.4, §2.5, §2.6, §4, Appendices A and B). Definition compiles a document's one runnable pool and the processes it calls; outside parties' pools and lanes produce nothing. The collaboration's `messages`, the plan's `ignored`, the department's `ignore` and the step's `call_pool` are removed: nothing produced them but the deleted collaboration compile, and the call-pool admin stub they drove is gone from the Execution Service. The allowed element list admits the diagram-only `textAnnotation`, `text`, `association`, `documentation`, `property`, `dataInputAssociation`, `dataOutputAssociation`, `sourceRef` and `targetRef`. Tagged `v1.4.0-rc.2`. |
 | 2.16 | 2026-10-07 | **One input rule for connector and call inputs, and outside waits** (§2.3, §2.5, §2.6). `IOVar` gains `InputValue(vars)` and `OutputKey()`. An input `Source` of `=name` reads the variable `name` and any other text is a literal; an output `Source` names a key of the producer's result, `=` optional. Definition compiles the author's `=tenderId` or literal text unchanged into `Source`, and both consumers read it through these two methods, so a connector or call input no longer comes out empty. `MessagePath` gains `BoundaryID`. `ExternalWaits` and `BoundaryWaitKey` name the receive tasks and message boundaries that only an outside party's answer can complete, once, for both services. Released as `v1.4.0-rc.3`. |
+| 2.17 | 2026-10-08 | **A boundary carries the whole path it leads to** (§2.3, §2.5, §2.6). A boundary named only the department it moved to, so a path of several tasks, lanes or gateways ran its first department alone and the flow then went on as if the host had finished. `BoundaryTimer`, `MessagePath`, `TimerPath` and `ErrorPath` gain `Steps`, the path's steps in order, and `BoundaryID`. `ExpandCalls` scopes and walks them like any other steps. The boundary types now hold slices, so they are no longer comparable with `==`. An error path matches the error class of a stage that failed inside its call or subprocess. |

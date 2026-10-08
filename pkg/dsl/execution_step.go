@@ -30,6 +30,10 @@ type MessagePath struct {
 	Interrupting bool   `json:"interrupting"`
 	TargetDept   string `json:"target_dept,omitempty"`
 	Terminates   bool   `json:"terminates,omitempty"`
+	// Steps is the whole path the boundary leads to. When set, it is run
+	// instead of TargetDept's department alone, and an interrupting boundary
+	// ends its path afterwards.
+	Steps []ExecutionStep `json:"steps,omitempty"`
 }
 
 // IOMapping carries variable input/output declarations: on an ExecutionStep
@@ -109,18 +113,51 @@ type CallPlanStep struct {
 	MessagePaths []MessagePath     `json:"message_paths,omitempty"`
 }
 
+// BoundarySteps returns the Steps of every boundary path attached to st, for
+// walkers that must look into the paths a boundary leads to.
+func (st ExecutionStep) BoundarySteps() [][]ExecutionStep {
+	var out [][]ExecutionStep
+	add := func(errs []ErrorPath, timers []TimerPath, msgs []MessagePath) {
+		for _, p := range errs {
+			out = append(out, p.Steps)
+		}
+		for _, p := range timers {
+			out = append(out, p.Steps)
+		}
+		for _, p := range msgs {
+			out = append(out, p.Steps)
+		}
+	}
+	add(nil, nil, st.MessagePaths)
+	if sw := st.SubWorkflow; sw != nil {
+		add(sw.ErrorPaths, sw.TimerPaths, sw.MessagePaths)
+	}
+	if cp := st.CallPlan; cp != nil {
+		add(cp.ErrorPaths, cp.TimerPaths, cp.MessagePaths)
+	}
+	return out
+}
+
 // ErrorPath is an error-boundary-event branch attached to a SubWorkflowStep.
+// Steps is the whole path it leads to, as on MessagePath.
 type ErrorPath struct {
-	ErrorCode    string `json:"error_code,omitempty"`
-	ShortCircuit bool   `json:"short_circuit"`
-	TargetDept   string `json:"target_dept,omitempty"`
-	Terminates   bool   `json:"terminates,omitempty"`
+	// BoundaryID is the BPMN element ID of the boundary event.
+	BoundaryID   string          `json:"boundary_id,omitempty"`
+	ErrorCode    string          `json:"error_code,omitempty"`
+	ShortCircuit bool            `json:"short_circuit"`
+	TargetDept   string          `json:"target_dept,omitempty"`
+	Terminates   bool            `json:"terminates,omitempty"`
+	Steps        []ExecutionStep `json:"steps,omitempty"`
 }
 
 // TimerPath is a timer-boundary-event branch attached to a SubWorkflowStep.
+// Steps is the whole path it leads to, as on MessagePath.
 type TimerPath struct {
-	Duration     string `json:"duration"`
-	Interrupting bool   `json:"interrupting"`
-	TargetDept   string `json:"target_dept,omitempty"`
-	Terminates   bool   `json:"terminates,omitempty"`
+	// BoundaryID is the BPMN element ID of the boundary event.
+	BoundaryID   string          `json:"boundary_id,omitempty"`
+	Duration     string          `json:"duration"`
+	Interrupting bool            `json:"interrupting"`
+	TargetDept   string          `json:"target_dept,omitempty"`
+	Terminates   bool            `json:"terminates,omitempty"`
+	Steps        []ExecutionStep `json:"steps,omitempty"`
 }
