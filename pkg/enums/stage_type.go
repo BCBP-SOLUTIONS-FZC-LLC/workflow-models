@@ -2,15 +2,10 @@
 // pkg/dsl.
 package enums
 
-// StageType values are the compiled-plan contract's stage-type discriminators
-// — Definition writes them into StageDef.Type, Execution reads them. An
-// unrecognized value is a valid forward-compat passthrough, not an exhaustive
-// set; these six are the ones the compiler's own StageTypeHandler registry
-// and message-task handlers currently emit.
+// StageType is the compiled-plan stage discriminator. Unknown values pass through
+// for forward compatibility; the constants below are the ones the compiler emits.
 type StageType string
 
-// Recognized StageDef.Type values — see the StageType doc comment above for
-// the forward-compat (non-exhaustive) policy.
 const (
 	StageTypePrep        StageType = "prep"
 	StageTypeReview      StageType = "review"

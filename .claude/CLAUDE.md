@@ -6,7 +6,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 `workflow-models` is a **private Go shared library** (module: `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`, Go 1.26) — data types plus a few pure functions (`dsl.ExpandCalls`, `dsl.NodeKey`, `StageDef.CreatesHumanTask`); no runtime, never deployed as a server. It carries every type that crosses the boundary between `workflow-definition-service` (producer) and the Execution Service (consumer): the compiled-plan DSL and the shared enum/constant discriminators.
 
-Scope rule: a type only one side reads or writes stays in that service's own domain package, not here. See `README.MD` § Scope boundary for the exact list of what's deliberately excluded (Execution's 18 outbound events, its 5 IAM-owned inbound payloads, `platform-events`' `Envelope[T]`).
+Scope rule: a type only one side reads or writes stays in that service's own domain package, not here. See `README.md` § Scope boundary for the exact list of what's deliberately excluded (Execution's 18 outbound events, its 5 IAM-owned inbound payloads, `platform-events`' `Envelope[T]`).
 
 Consuming services set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models@vX.Y.Z` — never a local `replace` directive. Both `workflow-definition-service` and the Execution Service import it by direct reference: every caller imports `pkg/dsl`/`pkg/enums` directly, with no type alias indirection.
 
@@ -45,7 +45,7 @@ graph LR
 - `pkg/dsl/dsltest` — golden compiled collaborations, written by Definition's `TestGolden` and run by Execution's tests (LLD §2.7).
 - `pkg/enums` — `StageDef.Type` discriminator values (`StageTypePrep`/`Review`/`Approve`/`SendTask`/`ReceiveTask`/`Connector`) and `AllowedBPMNElements`, the Tier-1 BPMN element allowlist.
 
-Full field-by-field tables: `README.MD` § Package reference. Rationale/history for every shape decision: `ARCHITECTURE.md` (this repo) and the workflow-models LLD (`docs/lld/`, with its published copy in the design repo) — that LLD is the authoritative source; don't let this file or the README drift from it.
+Full field-by-field tables: `README.md` § Package reference. Rationale/history for every shape decision: `ARCHITECTURE.md` (this repo) and the workflow-models LLD (`docs/lld/`, with its published copy in the design repo) — that LLD is the authoritative source; don't let this file or the README drift from it.
 
 ## Key Design Decisions
 
@@ -65,15 +65,15 @@ Condensed from the LLD's Appendix A — load that doc for the full rationale on 
 
 ## Versioning and releases
 
-See `VERSIONING.md` for the full SemVer policy and release process; `CHANGELOG.md` for per-version history. Tag and push triggers `release.yml` automatically; a tag with a `-` suffix (e.g. `v0.1.0-beta.1`) is a pre-release.
+See `VERSIONING.md` for the full SemVer policy and release process; `CHANGELOG.md` for per-version history. Tag and push triggers `release.yml` automatically (CI also runs on `develop`; `make setup` installs the pre-commit hook); a tag with a `-` suffix (e.g. `v0.1.0-beta.1`) is a pre-release.
 
-`ci.yml`/`release.yml` job names are shaped by an **org-wide branch-protection ruleset** requiring 7 named checks (`Build image (cache)`, `Lint Dockerfile`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`). This repo has no Dockerfile, no deployable image, and no runtime (pure types library — see the LLD's Repo Readiness Checklist for why a Dockerfile wasn't added), so `Build image (cache)`/`Lint Dockerfile`/`Smoke tests` are documented no-op placeholders in `ci.yml` (a local-replace "import as external consumer" smoke check was tried and dropped — it didn't test anything `Validate / Test` doesn't already cover); the other 4 are real. Request a Dockerfile-less-repo exemption from org admins when possible.
+`ci.yml`/`release.yml` job names are shaped by an **org-wide branch-protection ruleset** requiring 7 named checks (`Build image (cache)`, `Lint Dockerfile`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`). This repo has no Dockerfile, no deployable image, and no runtime (pure types library), so `Build image (cache)`/`Lint Dockerfile`/`Smoke tests` are documented no-op placeholders in `ci.yml` (a local-replace "import as external consumer" smoke check was tried and dropped — it didn't test anything `Validate / Test` doesn't already cover); the other 4 are real. Request a Dockerfile-less-repo exemption from org admins when possible.
 
 ## See also
 
 | Document | Description |
 | --- | --- |
-| `README.MD` | Scope, quick start, full package-reference field tables |
+| `README.md` | Scope, quick start, full package-reference field tables |
 | `ARCHITECTURE.md` | Package dependency graph, testing model, key invariants |
 | `VERSIONING.md` | SemVer rules, supported versions, release process |
 | `CHANGELOG.md` | Per-version changes |

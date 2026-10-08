@@ -23,7 +23,7 @@ make test
 ```
 workflow-models/
 ├── go.mod
-├── README.MD
+├── README.md
 ├── ARCHITECTURE.md
 ├── VERSIONING.md
 ├── CHANGELOG.md

@@ -28,12 +28,11 @@
 9. Test Plan
 10. Package / File Layout
 11. Build & Publish Conventions
-12. Repo Scaffolding Gaps vs. Sibling Platform Libraries
+12. Repo Scaffolding
 13. Relationship to `compiled_plan_contract.md`
 
 - Appendix A: Design Decisions
 - Appendix B: Open Items
-  - Appendix B.1: Repo Readiness Checklist
 - Revision history
 
 ---
@@ -428,7 +427,7 @@ This does not replace `platform-schemagov`'s own CI validate/diff/register jobs 
 ```text
 workflow-models/
 ├── go.mod                          module github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models, go 1.26
-├── README.MD
+├── README.md
 ├── .gitignore
 └── pkg/
     ├── dsl/
@@ -464,22 +463,9 @@ Residual build-list items not already covered by §6–§9 above:
 
 ---
 
-## 12. Repo Scaffolding Gaps vs. Sibling Platform Libraries
+## 12. Repo Scaffolding
 
-`workflow-models`' entire repo root today is `.gitignore`, `README.MD`, `go.mod`, `pkg/` — nothing else. All three sibling private Go libs (`platform-events`, `platform-pgcommon`, `platform-gincommon`) additionally carry the following, none of which exist here yet:
-
-| Missing | Present in | Purpose |
-| --- | --- | --- |
-| `ARCHITECTURE.md` | all three | Layer model, package dependency graph, per-package public-API tables, sequence-diagram flows, a "key invariants" table, performance characteristics |
-| `CHANGELOG.md` | all three | Keep a Changelog format, one entry per release, per-symbol behavior + migration notes |
-| `VERSIONING.md` | all three | Explicit SemVer policy — what counts as public API (`pkg/dsl`/`pkg/enums` here) vs. internal, MAJOR/MINOR/PATCH criteria |
-| `CONTRIBUTING.md` | all three | Contribution workflow |
-| `SECURITY.md` | all three | Vulnerability reporting process |
-| `Makefile` | all three | `setup`/`lint`/`test`/`test-ci`/`build`/`cover`/`race`/`godoc`/`ci` targets |
-| `.golangci.yml` | all three | Lint configuration |
-| `.github/` | all three | `CODEOWNERS`, PR template, `dependabot.yml`, issue templates, and CI workflows (`ci.yml`, `validate.yml`, `release.yml`) |
-
-**Not applicable, not a gap:** `docker-compose.yml`, `.env-example`, `Dockerfile` — all three sibling libs carry these to stand up integration-test infrastructure for real I/O (e.g. `platform-events`' LocalStack SNS/SQS containers). `workflow-models` is pure data types with no I/O surface — there is nothing for these to stand up, and adding them would be cargo-culting the sibling libs' shape rather than meeting a real need.
+The repo carries the platform-library scaffold: `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `VERSIONING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `Makefile`, `.golangci.yml`, `.editorconfig`, `.githooks/pre-commit`, and `.github/` (`CODEOWNERS`, PR and issue templates, `dependabot.yml`, and the `ci`, `validate-quality`, `validate-test`, `release` and `changelog-check` workflows). `docker-compose.yml`, `.env-example` and `Dockerfile` do not apply: the module is pure data types with no I/O surface.
 
 ---
 
@@ -517,23 +503,6 @@ That doc made the original DSL-half decision (shared module, schema versioning, 
 | `DepartmentDef.IAMDepartmentID` never populated | Definition Service | Hard cross-repo blocker — Execution's `workflow_task.department_id uuid NOT NULL` can't be populated until Definition reads a real IAM department UUID from a BPMN lane's `extensionElements` (§2.2) |
 | Module tag/publish (`v1.0.0`) | Definition Service | `v1.4.0-rc.3` pre-release tagged and pinned by both services; `v1.0.0` not yet cut (§8) |
 
-### Appendix B.1: Repo Readiness Checklist
-
-One row per §12 gap — Blocker (must exist before the `v1.0.0` tag) or Deferred (doesn't block the first tag).
-
-| # | Item | Type |
-| --- | --- | --- |
-| 1 | `Makefile` (lint/test/build/ci targets) | Blocker |
-| 2 | `.golangci.yml` | Blocker |
-| 3 | `.github/workflows/{ci,validate,release}.yml` | Blocker |
-| 4 | `VERSIONING.md` | Blocker — the public-vs-internal API scope table is exactly what Definition's migration (§8) needs to know before pinning a version |
-| 5 | `CHANGELOG.md` | Blocker — a `v1.0.0` tag with no changelog entry breaks the org's own SemVer/Keep-a-Changelog convention on day one |
-| 6 | `ARCHITECTURE.md` | Deferred — this LLD is the design-rationale document; a sibling-lib-format `ARCHITECTURE.md` restating the package reference is a nice-to-have, not a blocker for a 2-package, zero-dependency module |
-| 7 | `CONTRIBUTING.md` | Deferred |
-| 8 | `SECURITY.md` | Deferred |
-| 9 | `.github/` non-CI items (`CODEOWNERS`, PR template, `dependabot.yml`, issue templates) | Deferred |
-| 10 | `docker-compose.yml` / `.env-example` / `Dockerfile` | **N/A** — pure data-types module, no I/O surface to stand up integration-test infrastructure for (§12) |
-
 ---
 
 ## Revision history
@@ -560,3 +529,4 @@ One row per §12 gap — Blocker (must exist before the `v1.0.0` tag) or Deferre
 | 2.15 | 2026-10-02 | **One pool runs** (§1, §2.1, §2.2, §2.4, §2.5, §2.6, §4, Appendices A and B). Definition compiles a document's one runnable pool and the processes it calls; outside parties' pools and lanes produce nothing. The collaboration's `messages`, the plan's `ignored`, the department's `ignore` and the step's `call_pool` are removed: nothing produced them but the deleted collaboration compile, and the call-pool admin stub they drove is gone from the Execution Service. The allowed element list admits the diagram-only `textAnnotation`, `text`, `association`, `documentation`, `property`, `dataInputAssociation`, `dataOutputAssociation`, `sourceRef` and `targetRef`. Tagged `v1.4.0-rc.2`. |
 | 2.16 | 2026-10-07 | **One input rule for connector and call inputs, and outside waits** (§2.3, §2.5, §2.6). `IOVar` gains `InputValue(vars)` and `OutputKey()`. An input `Source` of `=name` reads the variable `name` and any other text is a literal; an output `Source` names a key of the producer's result, `=` optional. Definition compiles the author's `=tenderId` or literal text unchanged into `Source`, and both consumers read it through these two methods, so a connector or call input no longer comes out empty. `MessagePath` gains `BoundaryID`. `ExternalWaits` and `BoundaryWaitKey` name the receive tasks and message boundaries that only an outside party's answer can complete, once, for both services. Released as `v1.4.0-rc.3`. |
 | 2.17 | 2026-10-08 | **A boundary carries the whole path it leads to** (§2.3, §2.5, §2.6). A boundary named only the department it moved to, so a path of several tasks, lanes or gateways ran its first department alone and the flow then went on as if the host had finished. `BoundaryTimer`, `MessagePath`, `TimerPath` and `ErrorPath` gain `Steps`, the path's steps in order, and `BoundaryID`. `ExpandCalls` scopes and walks them like any other steps. The boundary types now hold slices, so they are no longer comparable with `==`. An error path matches the error class of a stage that failed inside its call or subprocess. |
+| 2.18 | 2026-10-08 | **Repo scaffold settled** (§12, Appendix B). The scaffold gap list and the readiness checklist are replaced by the scaffold the repo now carries: editorconfig, pre-commit hook, changelog-check workflow, CI on `develop`, enabled dependabot. No type or wire change. |

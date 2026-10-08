@@ -44,9 +44,11 @@ wire shape, not the Go struct name.
 
 | Version | Status | Go module | Supported until |
 |---------|--------|-----------|-----------------|
-| `< v1.0.0` | — | — | No tagged releases yet |
+| `v1.4.0-rc.x` | Release candidate; pinned by definition and execution | `1.26.4+` | Until `v1.4.0` |
+| `v1.1.0` | Stable | `1.26.4+` | Superseded by the `v1.4.0` line |
+| `v1.0.0` | Stable | `1.26.4+` | Superseded |
 
-*(Update this table at the first tag.)*
+Update this table with each stable tag.
 
 ## Consume a release
 
@@ -67,7 +69,7 @@ consume a tagged version.
 
 ## Maintainer release process
 
-1. **Merge** all changes for the release to `main`.
+1. **Merge** all changes for the release to `develop` (release candidates) or `main` (stable).
 2. **Update `CHANGELOG.md`:** move `[Unreleased]` entries into a new
    `## [X.Y.Z] - YYYY-MM-DD` section. The release workflow reads this section
    to populate the GitHub Release body.
@@ -86,21 +88,21 @@ consume a tagged version.
 
 | Tag pattern | Meaning |
 |-------------|---------|
-| `v1.1.0-rc.1` | Release candidate |
-| `v1.1.0-beta.1` | Early integration testing |
+| `v1.4.0-rc.N` | Release candidate; consumers pin these until the stable tag is cut |
+| `v1.4.0-beta.N` | Early integration testing |
 
 ## Compatibility matrix (library ↔ Go)
 
 | workflow-models | Go (`go.mod`) |
 |-----------------|---------------|
-| `v1.0.x` (planned) | `1.26.4+` |
+| `v1.x` | `1.26.4+` |
 
 ## Related files
 
 | File | Purpose |
 |------|---------|
 | [CHANGELOG.md](./CHANGELOG.md) | User-facing history per version |
-| [README.MD](./README.MD) | Scope summary and quick links |
+| [README.md](./README.md) | Scope summary and quick links |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development guide and PR checklist |
 | [.github/workflows/release.yml](./.github/workflows/release.yml) | Automated release pipeline |
 | [go.mod](./go.mod) | Module path and minimum Go version |

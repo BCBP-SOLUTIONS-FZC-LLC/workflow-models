@@ -136,18 +136,20 @@ CompiledCollaboration                 (root artifact)
 | `VisualElementDef` | `Kind`, `ID`, `Name,omitempty` |
 | `DepartmentDef` | `ID`, `Label`, `IAMDepartmentID string,omitempty`, `Props map[string]string,omitempty`, `Stages []StageDef` |
 | `StageDef` | `Type string` (holds `enums.StageType*` values), `Activity`, `NodeID,omitempty`, `Name,omitempty`, `Role`, `DefaultAssignees []string,omitempty`, `DueDate,omitempty`, `FollowUpDate,omitempty`, `BoundaryTimer *BoundaryTimer,omitempty`, `BoundaryMessage *MessagePath,omitempty`, `EngineNote,omitempty`, `Extras map[string]string,omitempty`, `IsZeebeUserTask bool,omitempty`, `ConnectorType string,omitempty`, `IOMapping *IOMapping,omitempty` |
-| `BoundaryTimer` | `Duration`, `Interrupting bool`, `TargetDept,omitempty`, `Terminates bool,omitempty` |
+| `BoundaryTimer` | `Duration`, `Interrupting bool`, `TargetDept,omitempty`, `Terminates bool,omitempty`, `BoundaryID,omitempty`, `Steps []ExecutionStep,omitempty` |
 | `ExecutionPlan` | `Steps []ExecutionStep` |
 | `ExecutionStep` | `Sequential []string,omitempty`, `Parallel []ParallelBranch,omitempty`, `Exclusive []ExclusiveBranch,omitempty`, `SubWorkflow *SubWorkflowStep,omitempty`, `CallPlan *CallPlanStep,omitempty`, `IOMapping *IOMapping,omitempty`, `Extras map[string]string,omitempty`, `MessagePaths []MessagePath,omitempty` |
-| `MessagePath` | `MessageName`, `Interrupting bool`, `TargetDept,omitempty`, `Terminates bool,omitempty` |
+| `MessagePath` | `MessageName`, `Interrupting bool`, `TargetDept,omitempty`, `Terminates bool,omitempty`, `BoundaryID,omitempty`, `Steps []ExecutionStep,omitempty` |
 | `IOMapping` | `Inputs []IOVar,omitempty`, `Outputs []IOVar,omitempty` |
 | `IOVar` | `Source`, `Target` |
 | `ParallelBranch` | `DeptID`, `Steps []ExecutionStep` (recursive) |
 | `ExclusiveBranch` | `Target,omitempty`, `TargetStage,omitempty`, `TargetNodeID,omitempty`, `TargetName,omitempty`, `ConditionExpression` (no omitempty), `Terminates bool,omitempty`, `Steps []ExecutionStep,omitempty`, `RevertToDept/RevertToStage/RevertToNodeID/RevertToName,omitempty` |
 | `SubWorkflowStep` | `NodeID,omitempty`, `Name`, `Plan ExecutionPlan` (recursive), `ErrorPaths []ErrorPath,omitempty`, `TimerPaths []TimerPath,omitempty`, `MessagePaths []MessagePath,omitempty` |
-| `ErrorPath` | `ErrorCode,omitempty`, `ShortCircuit bool` (no omitempty), `TargetDept,omitempty`, `Terminates bool,omitempty` |
-| `TimerPath` | `Duration`, `Interrupting bool`, `TargetDept,omitempty`, `Terminates bool,omitempty` |
+| `ErrorPath` | `ErrorCode,omitempty`, `ShortCircuit bool` (no omitempty), `TargetDept,omitempty`, `Terminates bool,omitempty`, `BoundaryID,omitempty`, `Steps []ExecutionStep,omitempty` |
+| `TimerPath` | `Duration`, `Interrupting bool`, `TargetDept,omitempty`, `Terminates bool,omitempty`, `BoundaryID,omitempty`, `Steps []ExecutionStep,omitempty` |
 | `CallPlanStep` | `NodeID`, `Name,omitempty`, `Plan`, `Departments map[string]string,omitempty`, `Assignees map[string]string,omitempty`, `ErrorPaths`/`TimerPaths`/`MessagePaths,omitempty` |
+
+`ExecutionStep.BoundarySteps()` lists the paths of a step's boundaries. `ExternalWaits(c)` lists the receive tasks and message boundaries of the main plan that no send task in the plan feeds, each as an `ExternalWait{Key, Message, Boundary}`; `BoundaryWaitKey(host, boundaryID)` builds the key of a boundary wait. `IOVar.InputValue(vars)` and `IOVar.OutputKey()` carry the one rule for an `IOMapping` source: `=name` reads a variable, any other text is a literal.
 
 `ExpandCalls(c, maxStages)` returns a copy of a collaboration with every `CallPlan` step replaced by the `SubWorkflowStep` Execution runs, and the called plan's departments cloned into the caller as `<NodeID>::<department>`, bound to the caller's IAM departments. Both services run it, so they agree on node keys. A call's `Assignees` key names a task of the called plan, or a path of calls to one further down (`Review_Check::Check_Task`), the outermost call's entry winning. Every boundary sets exactly one of `TargetDept` and `Terminates`, and `ExpandCalls` refuses one that does not. `ErrPlanTooLarge` reports a plan over `maxStages` stages after expansion. See the design doc §2.6.
 
@@ -190,8 +192,8 @@ See [VERSIONING.md](./VERSIONING.md) for the full release process. Summary:
 
 ```bash
 # Tag and push triggers the release workflow automatically.
-git tag -a v1.0.0 -m "v1.0.0"
-git push origin v1.0.0
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin vX.Y.Z
 ```
 
 ## See also

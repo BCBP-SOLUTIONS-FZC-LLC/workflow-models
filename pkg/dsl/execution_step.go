@@ -1,7 +1,5 @@
 package dsl
 
-// ExecutionPlan is an ordered list of ExecutionStep entries describing a
-// pool's or branch's control flow.
 type ExecutionPlan struct {
 	Steps []ExecutionStep `json:"steps"`
 }
@@ -53,26 +51,20 @@ type IOVar struct {
 	Target string `json:"target"`
 }
 
-// ParallelBranch is one concurrent branch within a parallel-gateway
-// ExecutionStep.
 type ParallelBranch struct {
 	DeptID string          `json:"dept"`
 	Steps  []ExecutionStep `json:"steps"`
 }
 
-// ExclusiveBranch is one conditional branch (or back-edge revert) within an
-// exclusive-gateway ExecutionStep.
 type ExclusiveBranch struct {
 	Target      string `json:"target,omitempty"`
 	TargetStage string `json:"target_stage,omitempty"`
 	// TargetNodeID is the BPMN element ID of the first user/send/receive task or
 	// subprocess on this branch — used for stable machine-addressable routing.
-	TargetNodeID string `json:"target_node_id,omitempty"`
-	// TargetName is the BPMN element name of the target; kept for human reference.
+	TargetNodeID        string `json:"target_node_id,omitempty"`
 	TargetName          string `json:"target_name,omitempty"`
 	ConditionExpression string `json:"condition_expression"`
-	// Terminates is true when this branch leads directly to an end event.
-	Terminates bool `json:"terminates,omitempty"`
+	Terminates          bool   `json:"terminates,omitempty"`
 	// Steps is the work of a forward branch up to the gateway's join. When
 	// set, it is run instead of Target.
 	Steps []ExecutionStep `json:"steps,omitempty"`
@@ -84,8 +76,6 @@ type ExclusiveBranch struct {
 	RevertToName   string `json:"revert_to_name,omitempty"`
 }
 
-// SubWorkflowStep represents a BPMN subprocess compiled into its own nested
-// ExecutionPlan.
 type SubWorkflowStep struct {
 	NodeID       string        `json:"node_id,omitempty"`
 	Name         string        `json:"name"`
@@ -138,10 +128,7 @@ func (st ExecutionStep) BoundarySteps() [][]ExecutionStep {
 	return out
 }
 
-// ErrorPath is an error-boundary-event branch attached to a SubWorkflowStep.
-// Steps is the whole path it leads to, as on MessagePath.
 type ErrorPath struct {
-	// BoundaryID is the BPMN element ID of the boundary event.
 	BoundaryID   string          `json:"boundary_id,omitempty"`
 	ErrorCode    string          `json:"error_code,omitempty"`
 	ShortCircuit bool            `json:"short_circuit"`
@@ -150,10 +137,7 @@ type ErrorPath struct {
 	Steps        []ExecutionStep `json:"steps,omitempty"`
 }
 
-// TimerPath is a timer-boundary-event branch attached to a SubWorkflowStep.
-// Steps is the whole path it leads to, as on MessagePath.
 type TimerPath struct {
-	// BoundaryID is the BPMN element ID of the boundary event.
 	BoundaryID   string          `json:"boundary_id,omitempty"`
 	Duration     string          `json:"duration"`
 	Interrupting bool            `json:"interrupting"`

@@ -67,8 +67,6 @@ func ExpandCalls(c *CompiledCollaboration, maxStages int) (*CompiledCollaboratio
 	return out, nil
 }
 
-// expander expands the calls of one plan, root, reading called plans from
-// plans, which it never modifies.
 type expander struct {
 	plans     map[string]*CompiledPlan
 	root      *CompiledPlan
@@ -143,8 +141,6 @@ func (e *expander) steps(steps []ExecutionStep, prefix string, local map[string]
 	return steps, nil
 }
 
-// pathSteps rewrites the Steps of boundary paths like any other steps of the
-// plan the boundary belongs to.
 func (e *expander) pathSteps(errs []ErrorPath, timers []TimerPath, msgs []MessagePath, prefix string, local map[string]bool, chain []string, down map[string]map[string]string) error {
 	rewrite := func(steps []ExecutionStep) error {
 		_, err := e.steps(steps, prefix, local, chain, down)
@@ -168,8 +164,6 @@ func (e *expander) pathSteps(errs []ErrorPath, timers []TimerPath, msgs []Messag
 	return nil
 }
 
-// stageBoundarySteps rewrites the Steps of the boundaries on the stages of
-// depts, as pathSteps does for a step's boundaries.
 func (e *expander) stageBoundarySteps(depts []DepartmentDef, prefix string, local map[string]bool, chain []string, down map[string]map[string]string) error {
 	for _, d := range depts {
 		for i := range d.Stages {
@@ -246,8 +240,6 @@ func (e *expander) call(cp *CallPlanStep, callerPrefix string, local map[string]
 	return sw, nil
 }
 
-// adopt adds a called department to the root plan under prefix, taking the
-// bound calling department's label and IAM department when it has one.
 func (e *expander) adopt(d DepartmentDef, prefix string, bound map[string]DepartmentDef, assignees map[string]string) error {
 	if caller, ok := bound[d.ID]; ok {
 		d.Label, d.IAMDepartmentID = caller.Label, caller.IAMDepartmentID
@@ -347,8 +339,6 @@ func callNodeIDs(steps []ExecutionStep, into map[string]bool) map[string]bool {
 	return into
 }
 
-// bindings resolves cp.Departments to the calling departments, already in the
-// root plan, keyed by the called department's ID.
 func (e *expander) bindings(cp *CallPlanStep, called *CompiledPlan, callerPrefix string, local map[string]bool) (map[string]DepartmentDef, error) {
 	bound := make(map[string]DepartmentDef, len(cp.Departments))
 	for _, calledID := range slices.Sorted(maps.Keys(cp.Departments)) {

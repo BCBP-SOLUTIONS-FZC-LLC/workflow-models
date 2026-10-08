@@ -9,20 +9,27 @@ export BUILD_VERSION
 # Source packages measured for coverage (informational only — see cover-func note).
 COVER_PKG_LIST := $(shell $(GO) list ./pkg/... | tr '\n' ',' | sed 's/,$$//')
 
-.PHONY: setup help tidy fmt fmt-check vet lint test test-ci build ci \
+.PHONY: setup install-hooks help tidy fmt fmt-check vet lint test test-ci build ci \
         cover cover-func godoc mod-verify vuln-check clean
 
 # -----------------------------
 # SETUP
 # -----------------------------
 
-setup:
+setup: install-hooks
 	$(GO) mod download
-	@echo "Modules downloaded — ready to build (no .env needed: this module has no runtime config)"
+	@echo "Modules downloaded and git hooks installed (no .env needed: this module has no runtime config)"
+
+install-hooks:
+	@mkdir -p .git/hooks
+	@cp .githooks/pre-commit .git/hooks/pre-commit
+	@chmod +x .git/hooks/pre-commit
+	@echo "Installed git hooks"
 
 help:
 	@echo "Available commands:"
-	@echo "  make setup           - go mod download (module has no .env / runtime config)"
+	@echo "  make setup           - go mod download and install git hooks"
+	@echo "  make install-hooks   - install .githooks/pre-commit"
 	@echo "  make tidy            - go mod tidy"
 	@echo "  make fmt             - go fmt ./..."
 	@echo "  make vet             - go vet all packages"
@@ -86,7 +93,7 @@ build:
 # CI
 # -----------------------------
 
-ci: tidy vet lint test-ci build
+ci: tidy fmt-check vet lint test-ci build
 
 # -----------------------------
 # COVERAGE

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `pkg/enums` tests pin the stage-type wire values and the BPMN allowlist.
+- `.editorconfig`, `.githooks/pre-commit` (`make setup` installs it), a `changelog-check` workflow, and CI on `develop`.
+
+### Changed
+
+- Dependabot is enabled (gomod and github-actions).
+- The revive `exported` and `package-comments` rules are off; `exhaustive`, `nilerr`, `noctx`, `unconvert` and `unparam` are on.
+- `README.MD` is now `README.md`. Comments are trimmed to the non-obvious.
+
 ## [1.4.0-rc.4] - 2026-10-08
 
 ### Added

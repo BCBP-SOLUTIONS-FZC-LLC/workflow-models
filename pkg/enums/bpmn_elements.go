@@ -1,15 +1,7 @@
 package enums
 
-// AllowedBPMNElements is the Tier-1 allowlist of BPMN XML element names
-// Definition Service's compiler enforces; the modeler-facing
-// GET /bpmn/allowed-elements endpoint serves the same list to drive the
-// authoring UI's palette (definition LLD §4.1.2, §3.3.20).
-// An element name absent from this list is rejected by the compiler, not
-// silently passed through. The blank lines below group entries by role
-// (collaboration/process structure and the diagram-only decorations a modeler
-// draws, task/gateway/event types, boundary and
-// intermediate event definitions, flow/expression wiring) for readability
-// only — membership, not position, is what's enforced.
+// AllowedBPMNElements is the Tier-1 element allowlist the compiler enforces and
+// GET /bpmn/allowed-elements serves (definition LLD §4.1.2, §3.3.20).
 var AllowedBPMNElements = []string{
 	"definitions",
 	"collaboration",
