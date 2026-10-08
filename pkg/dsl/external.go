@@ -2,25 +2,16 @@ package dsl
 
 import "github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/pkg/enums"
 
-// ExternalWait is a receive task or message boundary that no send task of the
-// main plan feeds: an outside party's answer completes it. Key addresses it
-// in both services, the receive task's node key or BoundaryWaitKey for a
-// boundary.
 type ExternalWait struct {
 	Key      string
 	Message  string
 	Boundary bool
 }
 
-// BoundaryWaitKey addresses one message boundary of a host: the host stage's
-// node key, or the NodeID of the sub-workflow step, and the boundary's ID.
 func BoundaryWaitKey(host, boundaryID string) string {
 	return host + "#" + boundaryID
 }
 
-// ExternalWaits lists the outside waits of an expanded collaboration's main
-// plan: a receive task or message boundary whose message no send task of that
-// plan sends. A boundary with no BoundaryID is not addressable and is left out.
 func ExternalWaits(c *CompiledCollaboration) []ExternalWait {
 	var main *CompiledPlan
 	for _, p := range c.Plans {

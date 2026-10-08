@@ -9,18 +9,10 @@ import (
 	"strings"
 )
 
-// CallScopeSeparator joins a callActivity's NodeID to the ID of each
-// department that call brings into the calling plan.
 const CallScopeSeparator = "::"
 
-// ErrPlanTooLarge is returned by ExpandCalls when a plan holds more stages
-// and calls than the budget once its calls are expanded.
 var ErrPlanTooLarge = errors.New("dsl: expanded plan exceeds the stage budget")
 
-// ExpandCalls returns a copy of c in which every CallPlan step is replaced by
-// the SubWorkflowStep it stands for, with the called plan's departments cloned
-// into the calling plan under call-scoped IDs (workflow-models LLD §2.6).
-// A maxStages of zero or less disables the budget.
 func ExpandCalls(c *CompiledCollaboration, maxStages int) (*CompiledCollaboration, error) {
 	if c == nil {
 		return nil, errors.New("dsl: no collaboration to expand")
@@ -82,11 +74,6 @@ func (e *expander) count(n int) error {
 	return nil
 }
 
-// steps rewrites steps in place. They belong to a plan whose department IDs
-// become root IDs by adding prefix; local holds those root IDs, the only
-// departments a call made here may bind to; chain names the plans being
-// expanded; down holds, by a call's NodeID, the assignees an outer call names
-// for that call's tasks.
 func (e *expander) steps(steps []ExecutionStep, prefix string, local map[string]bool, chain []string, down map[string]map[string]string) ([]ExecutionStep, error) {
 	for i := range steps {
 		st := &steps[i]
@@ -184,9 +171,6 @@ func (e *expander) stageBoundarySteps(depts []DepartmentDef, prefix string, loca
 	return nil
 }
 
-// call expands one CallPlan made from a plan whose departments carry
-// callerPrefix in the root plan and are listed in local. inherited is what
-// outer calls name for this call's tasks, and wins over cp's own Assignees.
 func (e *expander) call(cp *CallPlanStep, callerPrefix string, local map[string]bool, chain []string, inherited map[string]string) (*SubWorkflowStep, error) {
 	original, ok := e.plans[cp.Plan]
 	if !ok {
@@ -267,9 +251,6 @@ func (e *expander) adopt(d DepartmentDef, prefix string, bound map[string]Depart
 	return nil
 }
 
-// splitAssignees merges what outer calls name (inherited) over a call's own
-// Assignees, then splits the keys into the called plan's own task IDs and, by
-// the NodeID of the inner call they lead through, paths to tasks further down.
 func splitAssignees(own, inherited map[string]string) (direct map[string]string, down map[string]map[string]string) {
 	merged := maps.Clone(own)
 	if merged == nil {
@@ -291,9 +272,6 @@ func splitAssignees(own, inherited map[string]string) (direct map[string]string,
 	return direct, down
 }
 
-// checkCalled refuses what a call cannot express against the called plan: a
-// department with no ID to scope, an assignee for a task it lacks, or a path
-// through a call it does not make.
 func checkCalled(cp *CallPlanStep, called *CompiledPlan, direct map[string]string, down map[string]map[string]string) error {
 	tasks := map[string]bool{}
 	for _, d := range called.Departments {
@@ -355,8 +333,6 @@ func (e *expander) bindings(cp *CallPlanStep, called *CompiledPlan, callerPrefix
 	return bound, nil
 }
 
-// checkBoundaries refuses a boundary that neither moves to a department nor
-// terminates, or does both, so an empty target is never read as either.
 func checkBoundaries(p *CompiledPlan) error {
 	bad := func(target string, terminates bool) bool { return (target == "") != terminates }
 	for _, d := range p.Departments {
@@ -439,8 +415,6 @@ func scopePaths(prefix string, errs []ErrorPath, timers []TimerPath, msgs []Mess
 	}
 }
 
-// clone deep-copies v through its JSON form, which the round-trip test keeps
-// complete for every pkg/dsl type.
 func clone[T any](v *T) (*T, error) {
 	b, err := json.Marshal(v)
 	if err != nil {

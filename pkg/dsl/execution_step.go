@@ -4,8 +4,6 @@ type ExecutionPlan struct {
 	Steps []ExecutionStep `json:"steps"`
 }
 
-// ExecutionStep is a single control-flow node in an ExecutionPlan — exactly
-// one of Sequential, Parallel, Exclusive, SubWorkflow, or CallPlan is set.
 type ExecutionStep struct {
 	Sequential   []string          `json:"sequential,omitempty"`
 	Parallel     []ParallelBranch  `json:"parallel,omitempty"`
@@ -17,35 +15,20 @@ type ExecutionStep struct {
 	MessagePaths []MessagePath     `json:"message_paths,omitempty"`
 }
 
-// MessagePath represents a message boundary event attached to a callActivity,
-// subProcess, or plain userTask step. The execution service uses MessageName
-// and Interrupting to route at runtime.
 type MessagePath struct {
-	MessageName string `json:"message_name"`
-	// BoundaryID is the BPMN element ID of the boundary event, which an
-	// outside party's answer addresses together with its host.
-	BoundaryID   string `json:"boundary_id,omitempty"`
-	Interrupting bool   `json:"interrupting"`
-	TargetDept   string `json:"target_dept,omitempty"`
-	Terminates   bool   `json:"terminates,omitempty"`
-	// Steps is the whole path the boundary leads to. When set, it is run
-	// instead of TargetDept's department alone, and an interrupting boundary
-	// ends its path afterwards.
-	Steps []ExecutionStep `json:"steps,omitempty"`
+	MessageName  string          `json:"message_name"`
+	BoundaryID   string          `json:"boundary_id,omitempty"`
+	Interrupting bool            `json:"interrupting"`
+	TargetDept   string          `json:"target_dept,omitempty"`
+	Terminates   bool            `json:"terminates,omitempty"`
+	Steps        []ExecutionStep `json:"steps,omitempty"`
 }
 
-// IOMapping carries variable input/output declarations: on an ExecutionStep
-// for a callActivity, and on a connector-typed StageDef, where
-// Inputs are resolved against the task's context at creation time and Outputs
-// against the connector's own result.
 type IOMapping struct {
 	Inputs  []IOVar `json:"inputs,omitempty"`
 	Outputs []IOVar `json:"outputs,omitempty"`
 }
 
-// IOVar maps one input or output variable between a caller and whatever it
-// is calling — a sub-workflow (ExecutionStep) or a connector
-// (StageDef).
 type IOVar struct {
 	Source string `json:"source"`
 	Target string `json:"target"`
@@ -57,23 +40,17 @@ type ParallelBranch struct {
 }
 
 type ExclusiveBranch struct {
-	Target      string `json:"target,omitempty"`
-	TargetStage string `json:"target_stage,omitempty"`
-	// TargetNodeID is the BPMN element ID of the first user/send/receive task or
-	// subprocess on this branch — used for stable machine-addressable routing.
-	TargetNodeID        string `json:"target_node_id,omitempty"`
-	TargetName          string `json:"target_name,omitempty"`
-	ConditionExpression string `json:"condition_expression"`
-	Terminates          bool   `json:"terminates,omitempty"`
-	// Steps is the work of a forward branch up to the gateway's join. When
-	// set, it is run instead of Target.
-	Steps []ExecutionStep `json:"steps,omitempty"`
-	// RevertToDept / RevertToStage / RevertToNodeID / RevertToName are set when
-	// this branch is a back-edge (guarded revert/loop flow) instead of a forward branch.
-	RevertToDept   string `json:"revert_to_dept,omitempty"`
-	RevertToStage  string `json:"revert_to_stage,omitempty"`
-	RevertToNodeID string `json:"revert_to_node_id,omitempty"`
-	RevertToName   string `json:"revert_to_name,omitempty"`
+	Target              string          `json:"target,omitempty"`
+	TargetStage         string          `json:"target_stage,omitempty"`
+	TargetNodeID        string          `json:"target_node_id,omitempty"`
+	TargetName          string          `json:"target_name,omitempty"`
+	ConditionExpression string          `json:"condition_expression"`
+	Terminates          bool            `json:"terminates,omitempty"`
+	Steps               []ExecutionStep `json:"steps,omitempty"`
+	RevertToDept        string          `json:"revert_to_dept,omitempty"`
+	RevertToStage       string          `json:"revert_to_stage,omitempty"`
+	RevertToNodeID      string          `json:"revert_to_node_id,omitempty"`
+	RevertToName        string          `json:"revert_to_name,omitempty"`
 }
 
 type SubWorkflowStep struct {
@@ -85,13 +62,6 @@ type SubWorkflowStep struct {
 	MessagePaths []MessagePath `json:"message_paths,omitempty"`
 }
 
-// CallPlanStep calls another plan of the same collaboration: a BPMN
-// callActivity whose target was compiled once into its own plan. Departments
-// binds each open department of the called plan to a department of the
-// calling plan; a called department absent from it keeps its own IAM
-// department. Assignees gives a called task, by its NodeID, a default user
-// for this call only. Consumers run ExpandCalls rather than interpreting this
-// step directly.
 type CallPlanStep struct {
 	NodeID       string            `json:"node_id"`
 	Name         string            `json:"name,omitempty"`
@@ -103,8 +73,6 @@ type CallPlanStep struct {
 	MessagePaths []MessagePath     `json:"message_paths,omitempty"`
 }
 
-// BoundarySteps returns the Steps of every boundary path attached to st, for
-// walkers that must look into the paths a boundary leads to.
 func (st ExecutionStep) BoundarySteps() [][]ExecutionStep {
 	var out [][]ExecutionStep
 	add := func(errs []ErrorPath, timers []TimerPath, msgs []MessagePath) {

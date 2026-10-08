@@ -1,7 +1,5 @@
 package enums
 
-// AllowedBPMNElements is the Tier-1 element allowlist the compiler enforces and
-// GET /bpmn/allowed-elements serves (definition LLD §4.1.2, §3.3.20).
 var AllowedBPMNElements = []string{
 	"definitions",
 	"collaboration",
