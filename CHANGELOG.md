@@ -14,7 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Dependabot is enabled (gomod and github-actions).
 - The revive `exported` and `package-comments` rules are off; `exhaustive`, `nilerr`, `noctx`, `unconvert` and `unparam` are on.
 - `README.MD` is now `README.md`. Comments are trimmed to the non-obvious.
 
