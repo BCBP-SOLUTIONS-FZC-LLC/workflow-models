@@ -17,6 +17,7 @@ name: CI
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 concurrency:
