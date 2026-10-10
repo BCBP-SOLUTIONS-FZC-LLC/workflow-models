@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-10-10
+
+A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`. Relative to `v1.1.0` the exported API changed incompatibly (the removals listed under `[1.4.0-rc.2]` and the `Steps` changes under `[1.4.0-rc.3]` and `[1.4.0-rc.4]`), so under semantic versioning it is a major release and Go requires the `/v2` suffix. To upgrade, change every import from `.../workflow-models/pkg/...` to `.../workflow-models/v2/pkg/...`, then adapt to the removals below. The `v1.2.0` and `v1.4.0-rc.N` tags stay published at the old module path and are never moved.
+
+### Breaking
+
+- **Module path** is `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`.
+- **Removed** `CompiledCollaboration.Messages`, `MessageDef`, `CompiledPlan.Ignored`, `DepartmentDef.Ignore`, `ExecutionStep.CallPool` and `CallPoolStep` (see `[1.4.0-rc.2]`).
+- **Changed** the boundary types (`BoundaryTimer`, `MessagePath`, `TimerPath`, `ErrorPath`) hold slices, so they are no longer comparable with `==` (see `[1.4.0-rc.4]`).
+
+### Added
+
+- CI follows platform-pgcommon's structure: a `changes` job that skips documentation-only changes, draft pull requests and the `skip-ci` label and re-runs when a draft is marked ready or the label is removed; the validate workflows take a `skip` input.
+- An API-compatibility check (apidiff): informational in CI, and a blocking gate in the release workflow that fails a non-major release whose exported API changed incompatibly.
+- A release `verify` job (tag on `main`, major version matches the module path, CHANGELOG section present), a source archive with checksums, and a Cosign keyless-signed GitHub Release.
+- `make tidy-check`, `make arch-lint` (`.go-arch-lint.yml`: `enums` is a leaf, `dsl` may import `enums`), `make ci-scripts-test` and `make api-compat`.
+
+### Changed
+
+- Every GitHub Action is pinned to a full commit SHA, and the quality gate fails an unpinned one.
+- Go 1.26.9.
+
 ## [1.2.0] - 2026-10-09
 
 ### Added

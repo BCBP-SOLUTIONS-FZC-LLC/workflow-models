@@ -9,7 +9,7 @@ export BUILD_VERSION
 # Source packages measured for coverage (informational only — see cover-func note).
 COVER_PKG_LIST := $(shell $(GO) list ./pkg/... | tr '\n' ',' | sed 's/,$$//')
 
-.PHONY: setup install-hooks help tidy fmt fmt-check vet lint test test-ci build ci \
+.PHONY: setup install-hooks help tidy tidy-check fmt fmt-check vet lint arch-lint ci-scripts-test api-compat test test-ci build ci \
         cover cover-func godoc mod-verify vuln-check clean
 
 # -----------------------------
@@ -31,6 +31,10 @@ help:
 	@echo "  make setup           - go mod download and install git hooks"
 	@echo "  make install-hooks   - install .githooks/pre-commit"
 	@echo "  make tidy            - go mod tidy"
+	@echo "  make tidy-check      - fail if go.mod is not tidy (CI, pre-commit)"
+	@echo "  make arch-lint       - run go-arch-lint against .go-arch-lint.yml"
+	@echo "  make ci-scripts-test - regression tests for the CI scripts (detect-changes.sh)"
+	@echo "  make api-compat      - apidiff vs the last release tag (API_NEW_VERSION=vX.Y.Z: fail unless compatible or a major bump)"
 	@echo "  make fmt             - go fmt ./..."
 	@echo "  make vet             - go vet all packages"
 	@echo "  make lint            - run golangci-lint"
@@ -39,7 +43,7 @@ help:
 	@echo "  make build           - compile-check all packages (no runnable binary ships from this module)"
 	@echo "  make cover           - coverage profile + open HTML report"
 	@echo "  make cover-func      - coverage summary by function"
-	@echo "  make ci              - tidy + vet + lint + test-ci + build"
+	@echo "  make ci              - tidy-check + fmt-check + vet + lint + arch-lint + ci-scripts-test + test-ci + build"
 	@echo "  make godoc           - serve docs locally via pkgsite (http://localhost:8080)"
 	@echo "  make fmt-check       - verify gofmt formatting (no changes applied)"
 	@echo "  make mod-verify      - go mod verify (check module download integrity)"
@@ -52,6 +56,10 @@ help:
 
 tidy:
 	$(GO) mod tidy
+
+tidy-check:
+	@$(GO) mod tidy -diff || { echo "go.mod/go.sum not tidy — run 'make tidy'"; exit 1; }
+	@echo "go.mod is tidy"
 
 fmt:
 	$(GO) fmt ./...
@@ -66,6 +74,24 @@ vet:
 lint:
 	@echo "Running linter..."
 	$(GO) tool golangci-lint run
+
+arch-lint:
+	bash .github/scripts/arch-lint.sh
+
+# ci-scripts-test: regression tests for detect-changes.sh (docs-only decision
+# and log sanitising); validate-quality.yml runs the same target.
+ci-scripts-test:
+	bash .github/scripts/detect-changes_test.sh
+
+# api-compat: exported-API diff (golang.org/x/exp/cmd/apidiff, pinned) of the
+# module against the previous stable release tag. Without API_NEW_VERSION it
+# only warns (CI); with API_NEW_VERSION=vX.Y.Z it fails on an incompatible
+# change unless vX.Y.Z bumps the major version (release.yml).
+APIDIFF_VERSION ?= v0.0.0-20260908205506-85c1c2202aba
+API_NEW_VERSION ?=
+
+api-compat:
+	APIDIFF_VERSION=$(APIDIFF_VERSION) bash .github/scripts/api-compat.sh $(API_NEW_VERSION)
 
 # -----------------------------
 # TESTS
@@ -93,7 +119,7 @@ build:
 # CI
 # -----------------------------
 
-ci: tidy fmt-check vet lint test-ci build
+ci: tidy-check fmt-check vet lint arch-lint ci-scripts-test test-ci build
 
 # -----------------------------
 # COVERAGE

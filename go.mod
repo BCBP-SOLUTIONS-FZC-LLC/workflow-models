@@ -1,6 +1,6 @@
-module github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models
+module github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2
 
-go 1.26.4
+go 1.26.9
 
 tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 

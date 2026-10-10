@@ -25,9 +25,14 @@ Unlike the sibling libraries (`platform-events`, `platform-pgcommon`,
 `platform-gincommon`), this module has **no `internal/` package** — every
 exported symbol under `pkg/` is public API (see [ARCHITECTURE.md](./ARCHITECTURE.md)).
 
+A MAJOR bump from `v1` moves the module path: `v2` is
+`github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, and every consumer changes its imports.
+The release workflow fails a non-major release whose exported API changed
+incompatibly since the previous stable tag (`make api-compat`).
+
 ### Guarantees
 
-- **MAJOR `v1`:** no breaking changes in `pkg/*` within `v1.x`.
+- **Within a major version:** no breaking changes in `pkg/*`.
 - **MINOR:** safe to `go get` without code changes.
 - **PATCH:** drop-in replacement.
 
@@ -44,9 +49,10 @@ wire shape, not the Go struct name.
 
 | Version | Status | Go module | Supported until |
 |---------|--------|-----------|-----------------|
-| `v1.4.0-rc.x` | Release candidate; pinned by definition and execution | `1.26.4+` | Until `v1.4.0` |
-| `v1.1.0` | Stable | `1.26.4+` | Superseded by the `v1.4.0` line |
-| `v1.0.0` | Stable | `1.26.4+` | Superseded |
+| `v2.0.0` | Current | `1.26.9+` | Latest major |
+| `v1.2.0` | Superseded; path `.../workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
+| `v1.4.0-rc.x` | Release candidates at the `v1` path | `1.26.4+` | Superseded by `v2.0.0` |
+| `v1.1.0`, `v1.0.0` | Stable, superseded | `1.26.4+` | Superseded |
 
 Update this table with each stable tag.
 
@@ -59,7 +65,7 @@ go env -w GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*
 ```
 
 ```bash
-go get github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models@vX.Y.Z
+go get github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2@vX.Y.Z
 go mod tidy
 go mod vendor   # if the consuming service vendors dependencies
 ```
@@ -69,20 +75,30 @@ consume a tagged version.
 
 ## Maintainer release process
 
-1. **Merge** all changes for the release to `develop` (release candidates) or `main` (stable).
+1. **Merge** all changes for the release to `main` through a pull request.
 2. **Update `CHANGELOG.md`:** move `[Unreleased]` entries into a new
-   `## [X.Y.Z] - YYYY-MM-DD` section. The release workflow reads this section
-   to populate the GitHub Release body.
-3. **Run `make ci` locally** to confirm everything is green before tagging.
-4. **Create and push an annotated tag:**
+   `## [X.Y.Z] - YYYY-MM-DD` section, in the pull request. A breaking change
+   needs a major version and the `/vN` module path.
+3. **Run `make ci` locally**, and `make api-compat API_NEW_VERSION=vX.Y.Z`.
+4. **Tag the merged commit on `main`**, never inside a pull request, and never
+   move a published tag:
    ```bash
    git tag -a vX.Y.Z -m "vX.Y.Z"
    git push origin vX.Y.Z
    ```
-5. **The release workflow** re-validates at the tagged commit and creates a
-   GitHub Release with the CHANGELOG section as release notes.
+5. **The release workflow** verifies the tag (on `main`, major version matches
+   the module path, CHANGELOG section present), re-runs the gates and the
+   blocking API-compatibility check, builds a source archive, and publishes a
+   Cosign-signed GitHub Release with the CHANGELOG section as release notes.
 6. **Notify consumers** (workflow-definition-service / execution-service
    teams) with upgrade notes if MINOR or MAJOR.
+
+### Verifying a release
+
+The release signs `checksums.txt` (covering the source archive and the SBOM)
+with Cosign keyless signing. The bundle is written by Cosign v3, which Cosign
+2.x cannot read; verify with Cosign v3 against the signer identity
+`release.yml@refs/tags/vX.Y.Z`.
 
 ### Pre-release tags (optional)
 
@@ -95,7 +111,7 @@ consume a tagged version.
 
 | workflow-models | Go (`go.mod`) |
 |-----------------|---------------|
-| `v1.x` | `1.26.4+` |
+| `v2.x` | `1.26.9+` |
 
 ## Related files
 

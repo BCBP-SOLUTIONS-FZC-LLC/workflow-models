@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 ## What This Repo Is
 
-`workflow-models` is a **private Go shared library** (module: `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`, Go 1.26) — data types plus a few pure functions (`dsl.ExpandCalls`, `dsl.NodeKey`, `StageDef.CreatesHumanTask`); no runtime, never deployed as a server. It carries every type that crosses the boundary between `workflow-definition-service` (producer) and the Execution Service (consumer): the compiled-plan DSL and the shared enum/constant discriminators.
+`workflow-models` is a **private Go shared library** (module: `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, Go 1.26) — data types plus a few pure functions (`dsl.ExpandCalls`, `dsl.NodeKey`, `StageDef.CreatesHumanTask`); no runtime, never deployed as a server. It carries every type that crosses the boundary between `workflow-definition-service` (producer) and the Execution Service (consumer): the compiled-plan DSL and the shared enum/constant discriminators.
 
 Scope rule: a type only one side reads or writes stays in that service's own domain package, not here. See `README.md` § Scope boundary for the exact list of what's deliberately excluded (Execution's 18 outbound events, its 5 IAM-owned inbound payloads, `platform-events`' `Envelope[T]`).
 

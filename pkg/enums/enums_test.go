@@ -3,7 +3,7 @@ package enums_test
 import (
 	"testing"
 
-	"github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/pkg/enums"
+	"github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2/pkg/enums"
 )
 
 func TestStageTypeWireValues(t *testing.T) {

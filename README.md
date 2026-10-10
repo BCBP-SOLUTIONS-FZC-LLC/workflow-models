@@ -3,7 +3,7 @@
 Shared compiled-plan types for the workflow engine: everything that crosses the boundary between Definition Service and Execution Service, defined once.
 
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`  
-**Module:** Go 1.26.4+ · private module · a pure types library: no runtime, no I/O, no logging, metrics, tracing, database or event code · not deployed on its own
+**Module:** Go 1.26.9+ · private module · a pure types library: no runtime, no I/O, no logging, metrics, tracing, database or event code · not deployed on its own
 
 ---
 
@@ -86,7 +86,7 @@ Never add a local `replace` directive pointing at a filesystem path — always c
 ## Quick start — pkg/dsl
 
 ```go
-import "github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/pkg/dsl"
+import "github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2/pkg/dsl"
 
 plan := &dsl.CompiledCollaboration{
     MainPlan: "Bid-No-Bid Review",
@@ -220,7 +220,7 @@ Tests live next to the code (`dsl_test` and `enums_test` packages), not in a `te
 
 ## CI
 
-Workflows in `.github/workflows/`: `ci.yml` (quality, test and a Trivy filesystem scan on pushes and pull requests), `changelog-check.yml` (a PR that touches `pkg/` must update `CHANGELOG.md`) and `release.yml` (tag-triggered; the tag's CHANGELOG section becomes the GitHub Release body). `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are no-op jobs that satisfy the org branch-protection ruleset, since a types library has no image.
+Workflows in `.github/workflows/`: `ci.yml` runs a `changes` job that skips documentation-only changes, draft pull requests and the `skip-ci` label, then quality (format, tidy, vet, lint, arch-lint, CI script tests, vulnerabilities, SHA-pinned actions), test, a Trivy filesystem scan and an informational API-compatibility check (apidiff). `changelog-check.yml` requires a CHANGELOG entry on a PR that touches `pkg/` or the module files. `release.yml` verifies the tag and the CHANGELOG section, re-runs the gates, blocks a non-major release with an incompatible API change, builds a source archive and publishes a Cosign-signed GitHub Release. `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are no-op jobs that satisfy the org branch-protection ruleset, since a types library has no image.
 
 ## Versioning and releases
 
@@ -228,12 +228,12 @@ See [VERSIONING.md](./VERSIONING.md) for the full release process. Summary:
 
 | Version bump | When |
 | --- | --- |
-| **MAJOR** | Breaking/renamed exported field in `pkg/dsl` or `pkg/enums`; a wire-format (JSON tag) change |
+| **MAJOR** | Breaking/renamed exported field in `pkg/dsl` or `pkg/enums`; a wire-format (JSON tag) change; the module path then gains `/vN` |
 | **MINOR** | New backward-compatible field or `StageType` |
 | **PATCH** | Doc-only correction, internal test fixture update |
 
 ```bash
-# Tag and push triggers the release workflow automatically.
+# Cut on the merged commit on main, never inside a pull request; a published tag is never moved.
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```

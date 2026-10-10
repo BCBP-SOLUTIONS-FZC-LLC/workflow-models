@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Go 1.26.4+
+- Go 1.26.9+
 - `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` set in your shell
 - No Docker required — this module has no integration/e2e tier (pure data
   types, no I/O).
@@ -61,7 +61,7 @@ package, using the black-box `dsl_test` package name).
 
 ## Before opening a PR
 
-- [ ] `make ci` passes locally (`tidy vet lint test-ci build`)
+- [ ] `make ci` passes locally (`tidy-check fmt-check vet lint arch-lint ci-scripts-test test-ci build`)
 - [ ] Golden round-trip fixtures updated for any struct/field change
 - [ ] `CHANGELOG.md` `[Unreleased]` section updated
 - [ ] New exported types/fields have godoc comments (enforced by `make lint`)

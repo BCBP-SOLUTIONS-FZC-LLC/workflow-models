@@ -1,8 +1,8 @@
-# Reusable workflow — test gate (race detector unit tests).
+# Reusable workflow — test gate (race detector unit tests and the build).
 # Called by ci.yml and release.yml. Job name must stay "test" — combined
 # with the caller job's "Validate / Test" name it produces the required
 # branch-protection check "Validate / Test / test".
-name: Validate Test
+name: Validate / Test
 
 "on":
   workflow_call:
@@ -12,6 +12,15 @@ name: Validate Test
         type: string
         required: false
         default: ''
+      skip:
+        description: >-
+          Skip the job (ci.yml: documentation-only change, draft PR or the
+          skip-ci label). Skipped here, not at the caller, so the required
+          check "<workflow> / <job>" still reports (a skipped job counts as
+          success for branch protection).
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -22,20 +31,18 @@ env:
 jobs:
   test:
     name: test
-    permissions:
-      contents: read
-      actions: write
+    if: ${{ !inputs.skip }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -47,9 +54,3 @@ jobs:
 
       - name: Build (compile-check)
         run: make build
-
-      - name: Cancel run on failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"

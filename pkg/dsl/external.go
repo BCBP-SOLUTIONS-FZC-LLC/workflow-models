@@ -1,6 +1,6 @@
 package dsl
 
-import "github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/pkg/enums"
+import "github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2/pkg/enums"
 
 type ExternalWait struct {
 	Key      string

@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---------|-----------|
-| `< v1.0.0` | No tagged releases yet |
+| `v2.x` | Yes |
+| `v1.x` | Superseded; upgrade to `v2` |
 
 *(Update this table at the first tag; when a new major line ships, the
 previous major receives security fixes only for six months.)*
