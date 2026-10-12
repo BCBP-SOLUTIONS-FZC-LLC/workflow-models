@@ -5,7 +5,7 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
 **Design:** LLD rev 2.25 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
-**Status:** `v2.0.0` is prepared (CHANGELOG `[2.0.0]`) and green on `develop`, not yet tagged — the latest tag is `v2.0.0-rc.1`; PR #5 (`develop` → `main`) is a draft. Definition is on `v1.2.0`; the Execution Service does not import the module yet (LLD §13).
+**Status:** `v2.0.0` is released (CHANGELOG `[2.0.0]`) from `main` after PR #5. Definition is on `v2.0.0-rc.1`; the Execution Service is on `v1.2.0` (LLD §13).
 
 ---
 

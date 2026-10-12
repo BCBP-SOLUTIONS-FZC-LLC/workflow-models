@@ -2,9 +2,13 @@
 
 All notable changes to `workflow-models` are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) as [VERSIONING.md](./VERSIONING.md) applies it — the public contract is the Go API of `pkg/dsl`/`pkg/enums` **and** the JSON wire shape, so a `json:"..."` tag change is a major version.
 
-This is a library: a version is a git tag consumers `go get` (`…/workflow-models/v2` from `v2.0.0`), never a deployment. `[2.0.0]` is prepared and not yet tagged — the latest tag is `v2.0.0-rc.1`; `release.yml` publishes the section below as the release notes when `v2.0.0` is tagged on `main`. Each section lists what consumers must change; the *Known gaps* of the current section are the cross-repo items still open (LLD §13).
+This is a library: a version is a git tag consumers `go get` (`…/workflow-models/v2` from `v2.0.0`), never a deployment. `[2.0.0]` is released: `release.yml` published it as the release notes when `v2.0.0` was tagged on `main`. Each section lists what consumers must change; the *Known gaps* of the current section are the cross-repo items still open (LLD §13).
 
 ## [Unreleased]
+
+### Fixed
+
+- `ExternalWaits` also walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside a stage boundary's path is listed as an outside wait. Additive; it ships as `v2.0.1`.
 
 ## [2.0.0] - 2026-10-12
 
@@ -49,8 +53,8 @@ A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-m
 
 ### Known gaps
 
-- **Definition passes `0` to `ExpandCalls`** on its publish (`version_publish.go`) and module-contract (`module_contract.go`) paths, and is on `v1.2.0` at the pre-`/v2` path. Moving to `v2.0.0` it must pass a positive budget — through a port or configuration, since its `.go-arch-lint.yml` keeps `core/service` from importing `bpmn_compiler/validator` (LLD §8.3).
-- **The Execution Service does not import the module yet**; it takes `v2.0.0` from its first use.
+- **Definition passes `0` to `ExpandCalls`** on its publish (`version_publish.go`) and module-contract (`module_contract.go`) paths, and is on `v2.0.0-rc.1`, which predates the budget check. Moving to `v2.0.0` it must pass a positive budget — through a port or configuration, since its `.go-arch-lint.yml` keeps `core/service` from importing `bpmn_compiler/validator` (LLD §8.3).
+- **The Execution Service is on `v1.2.0`** at the pre-`/v2` path and passes `0` to `ExpandCalls` in its plan loading; moving to `v2.0.0` it takes the `/v2` imports and a positive budget.
 - **`develop` has no branch protection** — CI runs there but is advisory until org admins add the rules `main` has.
 - **Two no-op required checks** — `ci.yml` keeps `Build image (cache)` and `Smoke tests` because the org ruleset (id 17391267) requires them on `main`; they go once org admins grant a Dockerfile-less-repository exemption.
 - **Dependabot stays off** by team decision (`dependabot.yml.disabled`); dependency and action bumps are manual.

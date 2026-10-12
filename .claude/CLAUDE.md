@@ -16,8 +16,8 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 
 ## Current Status
 
-- **Release:** `v2.0.0` is prepared (CHANGELOG `[2.0.0]`) but **not tagged**; the latest tag is `v2.0.0-rc.1`. Work lands on `develop`; PR #5 (`develop` → `main`) is a draft. Path: mark it ready, merge, tag `v2.0.0` on `main`.
-- **Consumers:** `workflow-definition-service` pins `v1.2.0` (pre-`/v2` path) and passes `0` to `ExpandCalls` on its publish and module-contract paths — which `v2.0.0` refuses (`ErrNoStageBudget`). The Execution Service does not import the module yet.
+- **Release:** `v2.0.0` is released (CHANGELOG `[2.0.0]`), tagged on `main` after PR #5. Further work branches from `main`.
+- **Consumers:** `workflow-definition-service` pins `v2.0.0-rc.1` and passes `0` to `ExpandCalls` on its publish and module-contract paths — which `v2.0.0` refuses (`ErrNoStageBudget`). The Execution Service pins `v1.2.0` (pre-`/v2` path).
 - **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): `develop` has no branch protection; two no-op required checks await an org exemption; Dependabot is off by team decision; the design repo's copy of the LLD needs revs 2.20–2.25.
 
 ## Common Commands

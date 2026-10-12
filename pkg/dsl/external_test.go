@@ -101,3 +101,32 @@ func TestExternalWaits_SubWorkflowsOnBranches(t *testing.T) {
 		t.Errorf("ExternalWaits = %#v, want %#v", got, want)
 	}
 }
+
+// A stage's own boundary path can hold a sub_workflow whose message boundary
+// only an outside party can complete.
+func TestExternalWaits_SubWorkflowsOnStageBoundaryPaths(t *testing.T) {
+	sub := func(node, boundary string) []dsl.ExecutionStep {
+		return []dsl.ExecutionStep{{SubWorkflow: &dsl.SubWorkflowStep{NodeID: node, MessagePaths: []dsl.MessagePath{
+			{MessageName: "cancel", BoundaryID: boundary, Terminates: true},
+		}}}}
+	}
+	c := &dsl.CompiledCollaboration{MainPlan: "main", Plans: []*dsl.CompiledPlan{{
+		Name: "main",
+		Departments: []dsl.DepartmentDef{{ID: "Ops", Stages: []dsl.StageDef{
+			{Type: string(enums.StageTypePrep), NodeID: "Prep", BoundaryTimer: &dsl.BoundaryTimer{
+				BoundaryID: "B_T", Duration: "PT1H", Interrupting: true, Steps: sub("SubT", "B_ST"),
+			}},
+			{Type: string(enums.StageTypeReview), NodeID: "Review", BoundaryMessage: &dsl.MessagePath{
+				MessageName: "withdraw", BoundaryID: "B_M", Interrupting: true, Steps: sub("SubM", "B_SM"),
+			}},
+		}}},
+	}}}
+	want := []dsl.ExternalWait{
+		{Key: "Ops/Review#B_M", Message: "withdraw", Boundary: true},
+		{Key: "SubT#B_ST", Message: "cancel", Boundary: true},
+		{Key: "SubM#B_SM", Message: "cancel", Boundary: true},
+	}
+	if got := dsl.ExternalWaits(c); !reflect.DeepEqual(got, want) {
+		t.Errorf("ExternalWaits = %#v, want %#v", got, want)
+	}
+}

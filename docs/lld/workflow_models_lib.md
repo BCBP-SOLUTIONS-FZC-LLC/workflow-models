@@ -10,7 +10,7 @@
 | Library | `workflow-models` (shared compiled-plan DSL and discriminators) |
 | Go module | `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` (Go 1.26.9) |
 | Packages | `pkg/dsl`, `pkg/dsl/dsltest` (test data), `pkg/enums` |
-| Status | `v2.0.0` prepared, not yet tagged; latest tag `v2.0.0-rc.1` (§1.2) |
+| Status | `v2.0.0` released; latest tag `v2.0.0` (§1.2) |
 | Producer | `workflow-definition-service` (BPMN compiler) |
 | Consumer | Execution Service (`workflow-execution-service`) |
 | Supersedes | `compiled_plan_contract.md` (`platform-workflow-dsl`) (§1.5) |
@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.26 | 2026-10-13 | **Outside waits in stage boundary paths** (§5.3, §13). `ExternalWaits` walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside such a path is listed; it was missed. Additive, `v2.0.1`. §1.2, §4.2, §8.2 and §13 state the current position: PR #5 merged, Execution on `v1.2.0`, Definition on `rc.1`, `IAMDepartmentID` filled by Definition. |
 | 2.25 | 2026-10-12 | **No-op CI jobs reduced to what the org ruleset requires** (§10.2, §10.6, §11.2, §13). The ruleset on `main` (id 17391267) requires six checks, not seven: `Lint Dockerfile` was never required and is removed from `ci.yml`. `release.yml` drops its `Build image (cache)` and `Smoke tests` placeholders, since tags are not subject to branch protection. `ci.yml` keeps those two as no-ops, depending only on `changes`; Trivy now needs only `validate-test` (Appendix A #17). Documents aligned with the repository's current state: §1.2 and §13 record the merge path through PR #5 and the revisions the design repo's copy lacks; Appendix A gains #17–#18; `README.md`, `ARCHITECTURE.md` and `.claude/CLAUDE.md` were checked claim by claim against the code, Makefile, workflows and tags. No type, wire or API change. |
 | 2.24 | 2026-10-12 | **Architecture document and diagram set** (§5.7). `ARCHITECTURE.md` follows the platform services' architecture-document structure, with nine diagrams sourced from `docs/architecture/mermaid/` and kept identical by `make docs-check` (new `docs-mermaid-sync.sh`, run by `Validate / Quality` and the new `docs.yml`). It and the README had said the two packages have no edge; `pkg/dsl` imports `pkg/enums`, as `.go-arch-lint.yml` permits. §5.7 named Definition's task-limit code `BPMN_TASK_LIMIT_EXCEEDED`; it is `TASK_LIMIT_EXCEEDED`. No type or wire change. |
 | 2.23 | 2026-10-12 | **Fuzzing, examples and a nil-safe `ExternalWaits`** (§3, §5.3, §9.2). `ExternalWaits(nil)` returns nil, as `ExpandCalls(nil)` returns an error, instead of panicking. New `FuzzExpandCalls` pins that arbitrary input never panics, a successful expansion leaves no `CallPlan` step and the input is never modified; new godoc examples for `ExpandCalls` and `ExternalWaits`. No type or wire change. |
@@ -88,7 +89,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** `v2.0.0` is prepared at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` and not yet tagged; the latest tag is `v2.0.0-rc.1`. The work is on `develop`, where CI is green; PR #5 (`develop` → `main`) is a draft — marking it ready, merging it and tagging `v2.0.0` on `main` releases it (§11.2). `workflow-definition-service` pins `v1.2.0` at the pre-`/v2` path and references the module's types directly (§8.1). The Execution Service does not import the module yet; it takes `v2.0.0` from its first use (§8.2). Moving Definition to `/v2` is §8.3.
+**Status.** `v2.0.0` is at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, released from `main` after PR #5, with the tag `v2.0.0` (§11.2). Work after it branches from `main`. `workflow-definition-service` pins `v2.0.0-rc.1` and references the module's types directly (§8.1). The Execution Service pins `v1.2.0` at the pre-`/v2` path and imports `pkg/dsl` (§8.2). Moving both to `v2.0.0` is §8.3.
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -265,7 +266,7 @@ One `CompiledPlan` per process that runs: the workflow's, and each module's.
 
 **Definition populates it via** `bpmncore/compile.go`'s per-pool assembly and `bpmncore/state.go`'s lane segments (`SegmentOf`). A lane marked ignore is an outside party's: its tasks compile to nothing, so it has no department. A segment is a stretch of one lane on one path. The flow starts a new segment when it enters a lane from another lane, a gateway, a subprocess or a call, and a gateway's branch and a boundary's path start their own, so running a department's stages in order runs the tasks in the order the arrows point. `ID` is the lane's `name` for the lane's first segment and `<lane>~<n>` for the n-th; lane names cannot contain `~`, `/` or `::`. `Label` is the lane's `name` and `IAMDepartmentID` the lane's `dept_id` property (`bpmncore/call.go`'s `LaneDeptID`). A module lane without `dept_id` is an open slot whose `IAMDepartmentID` a calling `CallPlanStep` supplies (§5.2), with one binding for each of the lane's segments. `CompiledPlan.TaskQueue` is documented intent only — no compiler logic resolves a tenant's plan tier into a queue name yet (Appendix B).
 
-**Execution consumes it via** `execution_service.md` §3.2 (Worker Topology & Task-Queue Registration) for `TaskQueue` (snapshotted once at instantiation onto `workflow_instance.task_queue`); `IAMDepartmentID` is the field Execution's own `workflow_task.department_id uuid NOT NULL` column depends on and currently cannot populate correctly until Definition ships a real capture — a confirmed cross-repo blocker (Appendix B), not a mere type mismatch.
+**Execution consumes it via** `execution_service.md` §3.2 (Worker Topology & Task-Queue Registration) for `TaskQueue` (snapshotted once at instantiation onto `workflow_instance.task_queue`); `IAMDepartmentID` is the field Execution's own `workflow_task.department_id uuid NOT NULL` column depends on; Definition fills it from the lane's `dept_id`.
 
 ### 4.3 `StageDef` / `BoundaryTimer`
 
@@ -498,7 +499,7 @@ Definition runs it on the plan it has just compiled, to count stages and to read
 | `Message` | `string` | The message the wait is for (`StageDef.Extras["message"]` or `MessagePath.MessageName`); empty for a receive task that names none. |
 | `Boundary` | `bool` | True for a message boundary, false for a receive task. |
 
-Order: the main plan's departments in plan order — each stage's receive-task wait before its boundary wait — then the sub-workflow boundaries in step order, depth first.
+Order: the main plan's departments in plan order — each stage's receive-task wait before its boundary wait — then the sub-workflow boundaries inside the stages' boundary paths, then those in the main plan's steps, in step order, depth first. A sub-workflow in a stage's `BoundaryTimer` or `BoundaryMessage` path counts like any other.
 
 `ExternalWaits` reads the plan named `MainPlan` and returns nil when `c` is nil or has no such plan. Pass it a collaboration `ExpandCalls` accepted: with two plans of one name it reads the last, where `ExpandCalls` refuses.
 
@@ -594,7 +595,7 @@ Direct reference was chosen over a type alias for one source of truth on the typ
 
 ### 8.2 Execution Service
 
-Execution Service simply imports `pkg/dsl` directly from day one — no migration, no interim hand-rolled type ever exists to retire.
+Execution Service imports `pkg/dsl` directly — no interim hand-rolled type ever existed to retire. It pins `v1.2.0` and takes the `/v2` path with §8.3.
 
 ### 8.3 Moving to `v2.0.0`
 
@@ -842,10 +843,8 @@ sha256sum -c checksums.txt
 | ~~`platform-models` naming collision~~ | IAM | **Closed (rev 2.21):** IAM dropped `platform-models` without building it, so no collision remains and `workflow-models` stays the one home of the types it holds (Appendix A #1). |
 | This module's own event `.v2` dual-publish window | Execution team | **N/A** — moot: `pkg/events` was retired (rev 2.4, §4.7) before this was ever needed; Execution's own outbound catalogue's 30-day precedent (`execution_service.md` §6.8) remains the number to carry over if an event is ever added back (§7.2) |
 | `CompiledPlan.TaskQueue` tier-based routing logic | Definition Service | Documented intent only, zero compiler logic exists (§4.2) |
-| `DepartmentDef.IAMDepartmentID` never populated | Definition Service | Hard cross-repo blocker — Execution's `workflow_task.department_id uuid NOT NULL` can't be populated until Definition reads a real IAM department UUID from a BPMN lane's `extensionElements` (§4.2) |
-| Merge and tag `v2.0.0` | Workflow team | Prepared: `CHANGELOG.md` has the `[2.0.0]` section; CI is green on `develop`. PR #5 (`develop` → `main`) is a draft — mark it ready (its required checks then run in full), merge, tag `v2.0.0` on `main` (§11.2). Latest tag `v2.0.0-rc.1`. |
-| Definition on `/v2` with a stage budget everywhere | Definition Service | Open — §8.3: publish and module-contract paths pass `0` today. |
-| Execution imports the module | Execution Service | Open — the service does not import it yet (§8.2). |
+| ~~`DepartmentDef.IAMDepartmentID` never populated~~ | Definition Service | **Closed:** Definition fills it from the lane's `dept_id` (§4.2). |
+| Definition and Execution on `v2.0.0` with a stage budget everywhere | Definition Service, Execution Service | Open — §8.3: Definition is on `rc.1` and its publish and module-contract paths pass `0`; Execution is on `v1.2.0` and passes `0` in its plan loading. |
 | Branch protection on `develop` | Org admins | Open — `main` requires pull requests, linear history and the six checks; `develop` has no rules, so CI there is advisory. |
 | Dockerfile-less repository exemption | Org admins | Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
 | Dependabot | Workflow team | Off by decision (`dependabot.yml.disabled`, as in `platform-pgcommon` and `iam-org-membership`); enabling it needs `/` and `/tools` gomod entries plus `github-actions`. |
