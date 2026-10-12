@@ -24,6 +24,8 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.29 | 2026-10-13 | **Release-integrity and governance gaps recorded** (§7.3, §9.3, §10.2, §11.2, §12, §13). A review of the repository's settings found: no ruleset protects the release tags (only `main` is covered), the GitHub releases are mutable, and `main`'s required code-owner approval rests on a two-member team. All are now open in §13 with their fixes; §7.3's "tags are never moved" is marked as policy rather than enforcement. §10.2 records the approval rule; §9.3 and the sign-off record that Definition's `TestGolden` reproduces the goldens against `v2.0.1`. The design-repo sync row is reopened for revs 2.28–2.29, and the `go 1.26.9` directive is noted. No type, wire or API change. |
+| 2.28 | 2026-10-13 | **Adoption status corrected; a reserved field marked** (§1.2, §4.4, §5.3, §8.2, §13). Rev 2.27 recorded both consumers as on `v2.0.0` and closed their register rows, but neither service's `main` imports the module: the adoptions are open pull requests (Definition #5, Execution #10), now pinning `v2.0.1` so Execution's outside-answer check has the boundary-path fix. The rows are reopened as in review. `ExecutionStep.MessagePaths` is marked reserved — the compiler never produces it and `ExternalWaits` does not read it. `ARCHITECTURE.md`'s outside-waits diagram now shows boundary-path waits before step waits, as the code returns them. No type, wire or API change. |
 | 2.27 | 2026-10-13 | **Sign-off recorded** (§13). The register holds no open item: every row is closed or accepted, and the evidence behind the sign-off is stated in §13. No type, wire or API change. |
 | 2.26 | 2026-10-13 | **Outside waits in stage boundary paths** (§5.3, §13). `ExternalWaits` walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside such a path is listed; it was missed. Additive, released as `v2.0.1`. The `develop` branch is retired: CI runs on `main`, and the branch-protection row of §13 is gone. §1.2, §4.2, §8.2 and §13 state the current position: Definition and Execution on `v2.0.0`, `IAMDepartmentID` filled by Definition, the register's accepted items named, and the register's settled rows struck through with their closure notes (none deleted), the Dependabot row corrected (`tools/` is never given to Dependabot) and the manual update procedure stated in §3.1. |
 | 2.25 | 2026-10-12 | **No-op CI jobs reduced to what the org ruleset requires** (§10.2, §10.6, §11.2, §13). The ruleset on `main` (id 17391267) requires six checks, not seven: `Lint Dockerfile` was never required and is removed from `ci.yml`. `release.yml` drops its `Build image (cache)` and `Smoke tests` placeholders, since tags are not subject to branch protection. `ci.yml` keeps those two as no-ops, depending only on `changes`; Trivy now needs only `validate-test` (Appendix A #17). Documents aligned with the repository's current state: §1.2 and §13 record the merge path through PR #5 and the revisions the design repo's copy lacks; Appendix A gains #17–#18; `README.md`, `ARCHITECTURE.md` and `.claude/CLAUDE.md` were checked claim by claim against the code, Makefile, workflows and tags. No type, wire or API change. |
@@ -90,7 +92,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.1`, tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service are on `v2.0.0` and import the module's types directly (§8.1, §8.2).
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.1`, tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -327,7 +329,7 @@ One `StageDef` per task/stage in a department's lane segment.
 | `CallPlan` | `*CallPlanStep` | `call_plan,omitempty` | A call to another plan of the collaboration: a `callActivity` (§4.5, §5.2). |
 | `IOMapping` | `*IOMapping` | `io_mapping,omitempty` | Variable input/output declarations (§4.5). |
 | `Extras` | `map[string]string` | `extras,omitempty` | Free-form bag (§6). |
-| `MessagePaths` | `[]MessagePath` | `message_paths,omitempty` | Message boundary events attached to this step (§4.5). |
+| `MessagePaths` | `[]MessagePath` | `message_paths,omitempty` | **Reserved.** Message boundaries attached directly to a step. Definition's compiler never produces it — it puts message boundaries on `SubWorkflowStep`/`CallPlanStep` (§4.5) — and `ExternalWaits` does not read it, since a step has no node key to address a wait by. `ExpandCalls` still scopes and walks it. |
 
 **Definition populates it via** the graph-walk assembly across `bpmncore/{traverse,compile,state}.go` — each BPMN control-flow construct (sequence flow, gateway, subprocess, call activity) emits exactly one `ExecutionStep` with exactly one of the above fields set.
 
@@ -574,7 +576,7 @@ Follows the AsyncAPI `.v2` rule already governing both services' specs: an addit
 - **SemVer on the Go API and the JSON wire shape** (`VERSIONING.md`). A change to any `json:"…"` tag is a major version: the services communicate over the wire shape, not the Go names.
 - **Major versions 2 and later live at a `/vN` module path** (`…/workflow-models/v2`); the release refuses a tag whose major does not match the path (§11.2).
 - **apidiff decides, not judgement.** CI reports exported-API changes since the last stable tag on every run; the release fails a non-major tag with an incompatible change (§10.6, §11.2).
-- Tags are never moved; `v1.2.0` and the `v1.4.0-rc.N` tags stay published at the pre-`/v2` path.
+- Tags are never moved; `v1.2.0` and the `v1.4.0-rc.N` tags stay published at the pre-`/v2` path. This is policy, not yet enforcement: no ruleset protects `refs/tags/v*`, so anyone with write access could delete or move a tag (§12, §13).
 
 ---
 
@@ -598,7 +600,7 @@ Direct reference was chosen over a type alias for one source of truth on the typ
 
 ### 8.2 Execution Service
 
-Execution Service imports `pkg/dsl` directly — no interim hand-rolled type ever existed to retire. It is on `v2.0.0`, took the `/v2` path (§8.3) and passes a stage budget of 1000.
+Execution Service imports `pkg/dsl` directly — no interim hand-rolled type ever existed to retire. Its adoption — the `/v2` path (§8.3), `v2.0.1`, a stage budget of 1000, and `ExternalWaits` on the expanded collaboration — is in its open pull request #10 (`feat/service`), not yet merged.
 
 ### 8.3 Moving to `v2.0.0`
 
@@ -635,7 +637,7 @@ Each consumer, when it takes `v2.0.0`:
 
 - **`LibraryCalls() []byte`** is a workflow, `Golden`, with two lanes (Engineering and Ops, each with a catalogue `dept_id`). Each lane runs a call to library module `Process_Review` version 2: `CA_Eng`, and `CA_Ops` whose `Assignees` gives `Review_Task` a default user. `Process_Review` has no lanes; its `Review_Task` names a user and has an interrupting boundary on the module's own message `review-recalled`, declared in the module's document, that ends the module's flow. Its call `Review_Check` calls `Process_Check` version 1, whose `Check_Task` names nobody; each workflow call names that user by the path `Review_Check::Check_Task`. Once expanded, the module tasks' node keys are `CA_Eng::Process_Review/Review_Task`, `CA_Eng::Review_Check::Process_Check/Check_Task` and the same under `CA_Ops`: a laneless module's department is named by its process id, so the keys stay the same when a call moves module version. The file is `testdata/library_calls.json` (`LibraryCallsFile`).
 - **`LibraryCallBoundaries() []byte`** is a workflow, `Golden Boundaries`, with one lane running `Process_Review` twice: `CA_Timer` with an interrupting P5D timer boundary, then a send task delivering message `withdraw`, then `CA_Message` with an interrupting message boundary on `withdraw`. Both boundaries lead straight to an end event, so they terminate. The workflow's `withdraw` and the module's `review-recalled` share a message id in their own documents and stay distinct. The file is `testdata/library_call_boundaries.json` (`LibraryCallBoundariesFile`).
-- **Who writes them.** Only Definition's `TestGolden`, which publishes the fixture through the real compiler and library resolution. The test fails when a published plan and its golden differ; `-update-golden`, run with a Go workspace that uses a workflow-models checkout, rewrites the files. Nobody edits them by hand.
+- **Who writes them.** Only Definition's `TestGolden`, which publishes the fixture through the real compiler and library resolution. The test fails when a published plan and its golden differ; `-update-golden`, run with a Go workspace that uses a workflow-models checkout, rewrites the files. Nobody edits them by hand. On 2026-10-13 it reproduced all three goldens unchanged against `v2.0.1`; it runs in Definition's `make test`, so any drift fails Definition's CI.
 - **`FlowOrder() []byte`** is a workflow, `Golden Flow`, with two lanes whose tasks run in flow order: Draft (Engineering), Check (Ops), Approve (Engineering again); an exclusive gateway whose branch on `decision == "review"` calls `Process_Review` (as in `LibraryCalls`) and whose other branch runs Fix (Ops), joining after; a parallel gateway whose two branches, Pack and Bill, are both in Ops; then Close (Engineering). Each stretch of a lane is its own department, so Approve's node key is `Engineering~2/Approve` and Close's `Engineering~3/Close`, the call is in its branch's `Steps`, and the two Ops branches have distinct departments. The file is `testdata/flow_order.json` (`FlowOrderFile`).
 - **Who reads them.** `dsltest`'s own tests pin the facts consumers rely on after `ExpandCalls`: each call's tasks run in the caller lane's IAM department, the node keys are exact, the call-site, path and task defaults apply, the module's message keeps its own name, and each boundary call keeps its interrupting path, which terminates. Execution's tests decode, expand and run them: eligibility and `override_map` by node key, each call's tasks in the caller's department, an end-to-end run through real Temporal, and each boundary ending the instance.
 
@@ -701,6 +703,8 @@ changes ──┬─► validate-test ──────► trivy ────�
 | `pr-summary` | **PR summary** (required) | every job above | §10.7 |
 
 The six required checks are set by the org-wide ruleset `BCBP-SOLUTIONS-FZC-LLC` (id 17391267) on `main`. `Build image (cache)` and `Smoke tests` exist only so that ruleset resolves: a required check that never reports leaves every pull request waiting, so they stay until org admins exempt this repository (§13). `Lint Dockerfile` is not required by the ruleset and was removed (rev 2.25).
+
+The same ruleset also requires a pull request with **one approving review from a code owner** (`CODEOWNERS`: `@BCBP-SOLUTIONS-FZC-LLC/workflow`), dismisses an approval when new commits are pushed, and requires linear history. The team has two members, so each one's pull requests need the other's approval (§13). It is the only ruleset on the repository: it covers the `main` branch, not tags.
 
 Concurrency: on a pull request a newer push cancels the older run; on a branch every push gets its own group, keyed by the commit, so a cancelled code commit followed by a docs-only one is never left unvalidated. Workflow permissions default to `contents: read`; a job widens them only where it must (`trivy`: `security-events: write`; `pr-summary`: `pull-requests: write`).
 
@@ -813,6 +817,8 @@ verify ──┬─► validate-test ──────┬──► trivy ──
 
 Nothing is published until every gate has passed at the tagged commit. The Go module itself is published by the tag: consumers fetch it through the module proxy, and the GitHub Release is the signed, verifiable record of it.
 
+Two settings the pipeline does not enforce: tags are not protected (no ruleset on `refs/tags/v*`) and releases are not immutable (`v2.0.0` and `v2.0.1` report `isImmutable: false`, so assets could be replaced; the Cosign signature over `checksums.txt` exposes a replaced asset to anyone who verifies). Both are open in §13.
+
 ### 11.3 Verifying a release
 
 `checksums.txt` covers the source archive and the SBOM and is Cosign keyless-signed; the Sigstore bundle is `checksums.txt.sigstore.json`, written by Cosign v3 (Cosign 2.x cannot read it). The signer identity is `https://github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/.github/workflows/release.yml@refs/tags/vX.Y.Z` (or `@refs/heads/main` for a dispatch from `main`), issuer `https://token.actions.githubusercontent.com`:
@@ -833,6 +839,7 @@ sha256sum -c checksums.txt
 - **No shared mutable state.** No exported variable can be changed by one importer to affect another; the allowlist is a function returning a copy (§5.6).
 - **Dependencies.** None in the library (§3.1). govulncheck runs on every change (§10.4) and Trivy on every change and every release (§10.6, §11.2).
 - **Supply chain.** Every action is pinned to a commit SHA and the quality gate fails an unpinned one; checkouts never persist credentials; the validate workflows receive one read-only secret, passed explicitly; releases are Cosign-signed and verified before publishing (§11.2); `CODEOWNERS` requires the workflow team's review on every path.
+- **Known gaps in release integrity.** No ruleset protects the release tags, and GitHub releases are mutable. A moved tag is caught by an existing consumer's `go.sum`, but this private module is fetched with `GONOSUMDB`, so a fresh `go get` would not consult the public checksum database and would receive the moved tag's code. Protecting `refs/tags/v*` against update and deletion, and enabling immutable releases, closes both (§13).
 - **Reporting.** By email, per `SECURITY.md`, never in a public issue.
 
 ---
@@ -848,12 +855,16 @@ sha256sum -c checksums.txt
 | ~~`CompiledPlan.TaskQueue` tier-based routing~~ | Definition Service | **Closed (decided):** Definition stamps the default queue; tier routing is not built and the field is documented intent (§4.2). |
 | ~~`DepartmentDef.IAMDepartmentID` never populated~~ | Definition Service | **Closed:** Definition fills it from the lane's `dept_id` (§4.2). |
 | ~~Merge and tag `v2.0.0`~~ | Workflow team | **Closed (2026-10-12):** PR #5 (`develop` → `main`) merged and `v2.0.0` tagged on `main`; the release workflow published it (§11.2). |
-| ~~Definition on `/v2` with a stage budget everywhere~~ | Definition Service | **Closed:** Definition is on `v2.0.0` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3). |
-| ~~Execution imports the module~~ | Execution Service | **Closed:** the service imports `pkg/dsl`, is on `v2.0.0` at the `/v2` path and passes the same 1000-stage budget (§8.2, §8.3). `v2.0.1` changes no API; each service takes it with one `go get`. |
+| Definition on `/v2` with a stage budget everywhere | Definition Service | **In review:** pull request #5 (`feat/service`) pins `v2.0.1` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3); closes when it merges to Definition's `main`, which does not import the module yet. |
+| Execution imports the module | Execution Service | **In review:** pull request #10 (`feat/service`) imports `pkg/dsl` at `v2.0.1` on the `/v2` path, passes the 1000-stage budget and calls `ExternalWaits` on expanded collaborations (§8.2, §8.3); closes when it merges to Execution's `main`, which does not import the module yet. |
 | ~~Branch protection on `develop`~~ | Org admins | **Closed:** `develop` is retired (rev 2.26) and all work branches from `main`, which has the rules. An org admin deletes the remote branch. |
 | Dockerfile-less repository exemption | Org admins | **Accepted, not a blocker.** Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
 | Dependabot | Workflow team | **Accepted, not a blocker.** Off by decision (`dependabot.yml.disabled`, as in `platform-pgcommon` and `iam-org-membership`). Enabling it needs the `/` gomod and `github-actions` entries already in that file; `tools/` is not given to Dependabot and is bumped by hand (§3.1). |
-| ~~Published copy of this document~~ | Workflow team | **Closed:** the design repo's copy is synced from this one (revs 2.20 to 2.26) and the pair diff is empty. |
+| Published copy of this document | Workflow team | **Open:** the design repo's copy matched through rev 2.27; revs 2.28–2.29 are synced from this one after they merge. The copy is in no local checkout here, so the sync is a manual step. |
+| Release tags unprotected | Repository admins | **Open (security):** no ruleset covers `refs/tags/v*`; anyone with write access can delete or move `v2.0.0`/`v2.0.1`, and a fresh `go get` (with `GONOSUMDB`) would not detect a moved tag. Add a tag ruleset blocking update and deletion (§11.2, §12). |
+| GitHub releases mutable | Repository admins | **Open:** `v2.0.0` and `v2.0.1` are not immutable releases, so their assets can be replaced; enable immutable releases (§11.2). |
+| Code-owner approvals depend on two people | Workflow team / org admins | **Open:** `main` needs one code-owner approval and the `workflow` team has two members, so neither can merge their own work while the other is unavailable. Add a member or an emergency bypass (§10.2). |
+| `go 1.26.9` directive | Workflow team | **Noted:** a patch-level minimum forces every consumer's `go` line to at least `1.26.9`; both are already there. Loosening it (e.g. `go 1.26`) would be a deliberate change. |
 
 
 ### Sign-off
@@ -861,9 +872,9 @@ sha256sum -c checksums.txt
 | Check | Evidence |
 | --- | --- |
 | Code and gates | `make ci` passes (tidy, format, vet, lint, architecture rules, diagram sync, vulnerability scan, race tests, 97% coverage gate at 98.5%); the API-compatibility check is blocking at release (§10) |
-| Contract | The golden plans round-trip; both consumers, Definition and the Execution Service, are on `v2.0.0` and pass a stage budget of 1000 on every `ExpandCalls` (§8) |
+| Contract | The golden plans round-trip, and Definition's `TestGolden` reproduces all three byte-for-byte against `v2.0.1` (2026-10-13); both consumers pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (§8) |
 | Documents | This LLD, `README.md`, `ARCHITECTURE.md`, `VERSIONING.md` and `CHANGELOG.md` were checked against the code, the workflows and the tags; the design repo's copy of this LLD is identical (pair diff empty) |
-| Register | No open item; the two accepted items are the org-admin exemption and Dependabot |
+| Register | Two items in review — the consumer adoptions, closing when Definition #5 and Execution #10 merge; four open — unprotected release tags, mutable releases, the two-person approval dependency and the LLD's design-repo sync; one noted (the `go 1.26.9` directive); two accepted — the org-admin exemption and Dependabot |
 
 **Signed off:** Workflow team, 2026-10-13, for `v2.0.1`.
 

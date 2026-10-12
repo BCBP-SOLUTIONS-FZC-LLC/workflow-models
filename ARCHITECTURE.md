@@ -182,13 +182,15 @@ flowchart TD
     start(["ExternalWaits(c)"]) --> main{"c != nil and a plan named MainPlan?"}
     main -->|no| none["nil"]
     main -->|yes| sent["collect messages the main plan's send tasks send"]
-    sent --> stages["for each department, each stage, in order"]
+    sent --> stages["1 · for each department, each stage, in order"]
     stages --> recv{"receive task whose message is not sent?"}
     recv -->|yes| w1["wait: Key = NodeKey(dept, stage)"]
     stages --> bnd{"BoundaryMessage with BoundaryID, message not sent?"}
     bnd -->|yes| w2["wait: Key = BoundaryWaitKey(NodeKey, BoundaryID), Boundary"]
-    stages --> subs["then sub-workflow steps, depth first:<br/>top level · parallel/exclusive branches · boundary paths"]
-    subs --> sbnd{"MessagePath with BoundaryID, message not sent?"}
+    stages --> paths["2 · then sub-workflows inside each stage's<br/>BoundaryTimer / BoundaryMessage Steps"]
+    paths --> subs["3 · then sub-workflows in the plan's steps, depth first:<br/>top level · parallel/exclusive branches · boundary paths"]
+    paths --> sbnd{"sub-workflow MessagePath with BoundaryID, message not sent?"}
+    subs --> sbnd
     sbnd -->|yes| w3["wait: Key = BoundaryWaitKey(sub-workflow NodeID, BoundaryID), Boundary"]
 ```
 
@@ -374,7 +376,7 @@ graph LR
 
 ### Versioning safety
 
-Major versions 2 and later live at a `/vN` path; the release refuses a tag whose major does not match. Tags are never moved; `v1.2.0` and `v1.4.0-rc.N` stay published at the pre-`/v2` path.
+Major versions 2 and later live at a `/vN` path; the release refuses a tag whose major does not match. Tags are never moved; `v1.2.0` and `v1.4.0-rc.N` stay published at the pre-`/v2` path. That is policy, not enforcement: no ruleset protects `refs/tags/v*` and the GitHub releases are mutable (LLD §13).
 
 ---
 
@@ -428,10 +430,11 @@ STRIDE analysis of `workflow-models`. A passive library has a small surface; eve
 
 | STRIDE | Threat | Component | Mitigation |
 |--------|--------|-----------|------------|
-| **Spoofing** | A tampered build of the module is substituted for a release | Release artifacts | `checksums.txt` over the source archive and SBOM is Cosign keyless-signed and verified against `release.yml@refs/tags/vX.Y.Z` before publishing; consumers fetch through the checksummed module proxy (`go.sum`) |
+| **Spoofing** | A tampered build of the module is substituted for a release | Release artifacts | `checksums.txt` over the source archive and SBOM is Cosign keyless-signed and verified against `release.yml@refs/tags/vX.Y.Z` before publishing; existing consumers' `go.sum` pins each version's hash. **Gap:** tags are unprotected and releases mutable — a moved tag reaches a fresh `go get` undetected (`GONOSUMDB`); fix in LLD §13 |
 | **Tampering** | A third-party action in CI is retargeted to malicious code | `.github/workflows/` | Every action pinned to a 40-hex commit SHA; `Validate / Quality` fails an unpinned one; checkouts never persist credentials |
 | **Tampering** | A crafted plan makes a consumer rewrite departments or assignees it should not | `ExpandCalls` | Bindings must name departments the caller owns; assignees must name tasks or calls the called plan has; cloned IDs may not collide with the caller's — each refused with an error |
 | **Repudiation** | A breaking change ships without record | Release process | CHANGELOG section required by the release gate; apidiff blocks an incompatible non-major tag; signed GitHub Release per tag |
+| **Repudiation** | A merge to `main` lands without an independent review | `main` ruleset | One code-owner approval required and dismissed on new pushes; the code-owner team has two members, so availability — not policy — is the weak point (LLD §13) |
 | **Information Disclosure** | Secrets leak through CI into pull-request code | `Validate / Test`, `Validate / Quality` | Only `CI_REPO_READ_TOKEN` is passed, explicitly — no `secrets: inherit`; no private-module credential is ever written to disk |
 | **Denial of Service** | A plan with nested calls expands exponentially and exhausts a consumer's memory | `ExpandCalls` | `ErrNoStageBudget` (no unbounded mode) and `ErrPlanTooLarge`; 4,000 calls expand in ~47 ms within budget |
 | **Denial of Service** | Malformed input panics a consumer | `ExpandCalls`, `ExternalWaits` | Nil-safe; `FuzzExpandCalls` (5 million inputs, no panic) |

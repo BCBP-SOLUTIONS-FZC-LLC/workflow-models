@@ -37,7 +37,7 @@ A MAJOR bump moves the module path (`…/workflow-models/v3`), and every consume
 - **Within a major version:** no breaking change to the public contract above.
 - **MINOR:** safe to `go get` without code changes; a consumer that predates a new optional field tolerates it at runtime (decode policy, LLD §6).
 - **PATCH:** drop-in replacement.
-- **Tags are immutable:** a published tag is never moved or deleted; a bad release is superseded by the next one.
+- **Tags are immutable by policy:** a published tag is never moved or deleted; a bad release is superseded by the next one. No ruleset enforces this yet — protecting `refs/tags/v*` and enabling immutable releases are open in LLD §13.
 
 ### Wire format guarantee
 
@@ -57,7 +57,7 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 Before a consumer takes `v2.0.0` or later, resolve these cross-repo items (LLD §8.3, §13):
 
 - **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition and the Execution Service both do (`domain.MaxPlanStages`, 1000).
-- **Both services have moved**: Definition and the Execution Service are on `v2.0.0` at the `/v2` path.
+- **Adoption is in review**: Definition (PR #5) and the Execution Service (PR #10) pin `v2.0.1` at the `/v2` path on unmerged `feat/service` branches; neither service's `main` imports the module yet.
 
 Update this table with each stable tag. When a new major line ships, the previous major receives security fixes only for six months (`SECURITY.md`).
 

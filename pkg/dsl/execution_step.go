@@ -10,14 +10,17 @@ type ExecutionPlan struct {
 // IOMapping, Extras and MessagePaths may accompany it. A consumer that finds
 // no variant it knows must fail, not skip the step.
 type ExecutionStep struct {
-	Sequential   []string          `json:"sequential,omitempty"`
-	Parallel     []ParallelBranch  `json:"parallel,omitempty"`
-	Exclusive    []ExclusiveBranch `json:"exclusive,omitempty"`
-	SubWorkflow  *SubWorkflowStep  `json:"sub_workflow,omitempty"`
-	CallPlan     *CallPlanStep     `json:"call_plan,omitempty"`
-	IOMapping    *IOMapping        `json:"io_mapping,omitempty"`
-	Extras       map[string]string `json:"extras,omitempty"`
-	MessagePaths []MessagePath     `json:"message_paths,omitempty"`
+	Sequential  []string          `json:"sequential,omitempty"`
+	Parallel    []ParallelBranch  `json:"parallel,omitempty"`
+	Exclusive   []ExclusiveBranch `json:"exclusive,omitempty"`
+	SubWorkflow *SubWorkflowStep  `json:"sub_workflow,omitempty"`
+	CallPlan    *CallPlanStep     `json:"call_plan,omitempty"`
+	IOMapping   *IOMapping        `json:"io_mapping,omitempty"`
+	Extras      map[string]string `json:"extras,omitempty"`
+	// MessagePaths is reserved: Definition's compiler puts message boundaries
+	// on a SubWorkflow or CallPlan, never directly on a step, and ExternalWaits
+	// does not read it.
+	MessagePaths []MessagePath `json:"message_paths,omitempty"`
 }
 
 // MessagePath is a message boundary. It sets exactly one of TargetDept and

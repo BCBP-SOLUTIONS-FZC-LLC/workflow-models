@@ -17,10 +17,13 @@ func BoundaryWaitKey(host, boundaryID string) string {
 }
 
 // ExternalWaits lists the receive tasks and stage message boundaries of c's
-// main plan, and the message boundaries on its sub-workflows, those in a stage
-// boundary's path included, whose message no send task in that plan sends. It returns nil when c is nil or has no plan
-// named MainPlan. Pass a collaboration ExpandCalls accepted: with two plans of
-// one name it reads the last.
+// main plan, and the message boundaries on its sub-workflows, those in a
+// stage boundary's path included, whose message no send task in that plan
+// sends. Waits inside stage boundary paths come before those in the plan's
+// steps. It returns nil when c is nil or has no plan named MainPlan. Pass a
+// collaboration ExpandCalls accepted: with two plans of one name it reads the
+// last. ExecutionStep.MessagePaths are not read: a step has no node key to
+// address them by, and Definition's compiler never produces them.
 func ExternalWaits(c *CompiledCollaboration) []ExternalWait {
 	if c == nil {
 		return nil

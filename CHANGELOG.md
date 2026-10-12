@@ -6,6 +6,12 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+### Changed
+
+- `ExecutionStep.MessagePaths` is documented as reserved: Definition's compiler never produces it (message boundaries go on `SubWorkflowStep`/`CallPlanStep`) and `ExternalWaits` does not read it. `ExternalWaits`' doc comment states the order of its result and is wrapped. No behaviour or API change.
+- The documents record the repository's release-integrity and governance gaps (LLD rev 2.29, §13): no ruleset protects the release tags, GitHub releases are mutable, and `main`'s code-owner approval rests on a two-member team. "Tags are immutable" is stated as policy, not enforcement, until the tag ruleset exists.
+- The documents state the consumers' real position: both adoptions are open pull requests (Definition #5, Execution #10) pinning `v2.0.1`; neither service's `main` imports the module yet. LLD rev 2.28 reopens the two register rows as in review; `ARCHITECTURE.md`'s outside-waits diagram shows boundary-path waits before step waits, as `ExternalWaits` returns them.
+
 ## [2.0.1] - 2026-10-13
 
 ### Fixed

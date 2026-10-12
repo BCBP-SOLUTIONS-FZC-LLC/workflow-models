@@ -5,7 +5,7 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
 **Design:** LLD rev 2.25 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
-**Status:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. Definition and the Execution Service are on `v2.0.0` (LLD §13).
+**Status:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. Definition and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (LLD §13).
 
 ---
 
@@ -460,6 +460,7 @@ CI reads one optional secret, `CI_REPO_READ_TOKEN` (checkout of a private repo; 
 | **No shared mutable state** | No exported variable can be changed by an importer: the allowlist and the goldens are returned as copies |
 | **Supply chain** | No dependencies; every CI action pinned to a commit SHA (enforced); checkouts never persist credentials; one read-only secret, passed explicitly |
 | **Signed releases** | `checksums.txt` (source archive + SBOM) is Cosign keyless-signed and verified before publishing; verify with VERSIONING.md *Verifying a release* |
+| **Known gaps** | No ruleset protects the release tags and GitHub releases are mutable: a moved tag would reach a fresh `go get` undetected, since this private module is fetched with `GONOSUMDB`. Open in LLD §13 — fix: a `refs/tags/v*` ruleset blocking update and deletion, and immutable releases |
 | **Reporting** | By email per `SECURITY.md` — never a public issue |
 
 ---
@@ -487,7 +488,8 @@ See [VERSIONING.md](./VERSIONING.md). Summary:
 | **PATCH** | Doc-only correction, internal test fixture update |
 
 ```bash
-# Cut on the merged commit on main, never inside a pull request; a published tag is never moved.
+# Cut on the merged commit on main, never inside a pull request; never move or delete a
+# published tag — no ruleset enforces this yet (LLD §13).
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
@@ -507,7 +509,7 @@ Six workflow files:
 - **`docs.yml`** — architecture diagram sync on documentation-only changes, which `ci.yml` skips.
 - **`release.yml`** — tag-triggered: verify → re-validate → blocking API compatibility → Trivy → source archive → Cosign-signed GitHub Release.
 
-The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from the org-wide ruleset (id 17391267); the two no-ops go once org admins exempt this repo. Details: LLD §10–§11.
+The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from the org-wide ruleset (id 17391267); the two no-ops go once org admins exempt this repo. Details: LLD §10–§11. Merging also needs one approving review from a code owner (`@BCBP-SOLUTIONS-FZC-LLC/workflow`, two members), dismissed on new pushes.
 
 ---
 
@@ -521,10 +523,10 @@ The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smo
 
 | Importer | Packages used | Version today | Purpose |
 |---|---|---|---|
-| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.0.0` | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
-| **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | not imported yet | Decode, expand and run plans; key tasks and outside waits |
+| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.0.1` in PR #5 (`feat/service`, unmerged) | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
+| **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.0.1` in PR #10 (`feat/service`, unmerged) | Decode, expand and run plans; key tasks and outside waits |
 
-Open: Definition moves to `/v2` with a stage budget on every `ExpandCalls` call; Execution adopts the module (LLD §8.3, §13).
+Both pull requests pass `domain.MaxPlanStages` (1000) to every `ExpandCalls`; neither service's `main` imports the module until they merge (LLD §8.3, §13).
 
 ### 3. Async event dependencies
 
