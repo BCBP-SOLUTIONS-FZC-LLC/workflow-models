@@ -182,13 +182,15 @@ flowchart TD
     start(["ExternalWaits(c)"]) --> main{"c != nil and a plan named MainPlan?"}
     main -->|no| none["nil"]
     main -->|yes| sent["collect messages the main plan's send tasks send"]
-    sent --> stages["for each department, each stage, in order"]
+    sent --> stages["1 · for each department, each stage, in order"]
     stages --> recv{"receive task whose message is not sent?"}
     recv -->|yes| w1["wait: Key = NodeKey(dept, stage)"]
     stages --> bnd{"BoundaryMessage with BoundaryID, message not sent?"}
     bnd -->|yes| w2["wait: Key = BoundaryWaitKey(NodeKey, BoundaryID), Boundary"]
-    stages --> subs["then sub-workflow steps, depth first:<br/>top level · parallel/exclusive branches · boundary paths"]
-    subs --> sbnd{"MessagePath with BoundaryID, message not sent?"}
+    stages --> paths["2 · then sub-workflows inside each stage's<br/>BoundaryTimer / BoundaryMessage Steps"]
+    paths --> subs["3 · then sub-workflows in the plan's steps, depth first:<br/>top level · parallel/exclusive branches · boundary paths"]
+    paths --> sbnd{"sub-workflow MessagePath with BoundaryID, message not sent?"}
+    subs --> sbnd
     sbnd -->|yes| w3["wait: Key = BoundaryWaitKey(sub-workflow NodeID, BoundaryID), Boundary"]
 ```
 

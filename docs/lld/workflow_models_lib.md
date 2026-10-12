@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.28 | 2026-10-13 | **Adoption status corrected; a reserved field marked** (§1.2, §4.4, §5.3, §8.2, §13). Rev 2.27 recorded both consumers as on `v2.0.0` and closed their register rows, but neither service's `main` imports the module: the adoptions are open pull requests (Definition #5, Execution #10), now pinning `v2.0.1` so Execution's outside-answer check has the boundary-path fix. The rows are reopened as in review. `ExecutionStep.MessagePaths` is marked reserved — the compiler never produces it and `ExternalWaits` does not read it. `ARCHITECTURE.md`'s outside-waits diagram now shows boundary-path waits before step waits, as the code returns them. No type, wire or API change. |
 | 2.27 | 2026-10-13 | **Sign-off recorded** (§13). The register holds no open item: every row is closed or accepted, and the evidence behind the sign-off is stated in §13. No type, wire or API change. |
 | 2.26 | 2026-10-13 | **Outside waits in stage boundary paths** (§5.3, §13). `ExternalWaits` walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside such a path is listed; it was missed. Additive, released as `v2.0.1`. The `develop` branch is retired: CI runs on `main`, and the branch-protection row of §13 is gone. §1.2, §4.2, §8.2 and §13 state the current position: Definition and Execution on `v2.0.0`, `IAMDepartmentID` filled by Definition, the register's accepted items named, and the register's settled rows struck through with their closure notes (none deleted), the Dependabot row corrected (`tools/` is never given to Dependabot) and the manual update procedure stated in §3.1. |
 | 2.25 | 2026-10-12 | **No-op CI jobs reduced to what the org ruleset requires** (§10.2, §10.6, §11.2, §13). The ruleset on `main` (id 17391267) requires six checks, not seven: `Lint Dockerfile` was never required and is removed from `ci.yml`. `release.yml` drops its `Build image (cache)` and `Smoke tests` placeholders, since tags are not subject to branch protection. `ci.yml` keeps those two as no-ops, depending only on `changes`; Trivy now needs only `validate-test` (Appendix A #17). Documents aligned with the repository's current state: §1.2 and §13 record the merge path through PR #5 and the revisions the design repo's copy lacks; Appendix A gains #17–#18; `README.md`, `ARCHITECTURE.md` and `.claude/CLAUDE.md` were checked claim by claim against the code, Makefile, workflows and tags. No type, wire or API change. |
@@ -90,7 +91,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.1`, tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service are on `v2.0.0` and import the module's types directly (§8.1, §8.2).
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.1`, tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -327,7 +328,7 @@ One `StageDef` per task/stage in a department's lane segment.
 | `CallPlan` | `*CallPlanStep` | `call_plan,omitempty` | A call to another plan of the collaboration: a `callActivity` (§4.5, §5.2). |
 | `IOMapping` | `*IOMapping` | `io_mapping,omitempty` | Variable input/output declarations (§4.5). |
 | `Extras` | `map[string]string` | `extras,omitempty` | Free-form bag (§6). |
-| `MessagePaths` | `[]MessagePath` | `message_paths,omitempty` | Message boundary events attached to this step (§4.5). |
+| `MessagePaths` | `[]MessagePath` | `message_paths,omitempty` | **Reserved.** Message boundaries attached directly to a step. Definition's compiler never produces it — it puts message boundaries on `SubWorkflowStep`/`CallPlanStep` (§4.5) — and `ExternalWaits` does not read it, since a step has no node key to address a wait by. `ExpandCalls` still scopes and walks it. |
 
 **Definition populates it via** the graph-walk assembly across `bpmncore/{traverse,compile,state}.go` — each BPMN control-flow construct (sequence flow, gateway, subprocess, call activity) emits exactly one `ExecutionStep` with exactly one of the above fields set.
 
@@ -598,7 +599,7 @@ Direct reference was chosen over a type alias for one source of truth on the typ
 
 ### 8.2 Execution Service
 
-Execution Service imports `pkg/dsl` directly — no interim hand-rolled type ever existed to retire. It is on `v2.0.0`, took the `/v2` path (§8.3) and passes a stage budget of 1000.
+Execution Service imports `pkg/dsl` directly — no interim hand-rolled type ever existed to retire. Its adoption — the `/v2` path (§8.3), `v2.0.1`, a stage budget of 1000, and `ExternalWaits` on the expanded collaboration — is in its open pull request #10 (`feat/service`), not yet merged.
 
 ### 8.3 Moving to `v2.0.0`
 
@@ -848,8 +849,8 @@ sha256sum -c checksums.txt
 | ~~`CompiledPlan.TaskQueue` tier-based routing~~ | Definition Service | **Closed (decided):** Definition stamps the default queue; tier routing is not built and the field is documented intent (§4.2). |
 | ~~`DepartmentDef.IAMDepartmentID` never populated~~ | Definition Service | **Closed:** Definition fills it from the lane's `dept_id` (§4.2). |
 | ~~Merge and tag `v2.0.0`~~ | Workflow team | **Closed (2026-10-12):** PR #5 (`develop` → `main`) merged and `v2.0.0` tagged on `main`; the release workflow published it (§11.2). |
-| ~~Definition on `/v2` with a stage budget everywhere~~ | Definition Service | **Closed:** Definition is on `v2.0.0` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3). |
-| ~~Execution imports the module~~ | Execution Service | **Closed:** the service imports `pkg/dsl`, is on `v2.0.0` at the `/v2` path and passes the same 1000-stage budget (§8.2, §8.3). `v2.0.1` changes no API; each service takes it with one `go get`. |
+| Definition on `/v2` with a stage budget everywhere | Definition Service | **In review:** pull request #5 (`feat/service`) pins `v2.0.1` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3); closes when it merges to Definition's `main`, which does not import the module yet. |
+| Execution imports the module | Execution Service | **In review:** pull request #10 (`feat/service`) imports `pkg/dsl` at `v2.0.1` on the `/v2` path, passes the 1000-stage budget and calls `ExternalWaits` on expanded collaborations (§8.2, §8.3); closes when it merges to Execution's `main`, which does not import the module yet. |
 | ~~Branch protection on `develop`~~ | Org admins | **Closed:** `develop` is retired (rev 2.26) and all work branches from `main`, which has the rules. An org admin deletes the remote branch. |
 | Dockerfile-less repository exemption | Org admins | **Accepted, not a blocker.** Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
 | Dependabot | Workflow team | **Accepted, not a blocker.** Off by decision (`dependabot.yml.disabled`, as in `platform-pgcommon` and `iam-org-membership`). Enabling it needs the `/` gomod and `github-actions` entries already in that file; `tools/` is not given to Dependabot and is bumped by hand (§3.1). |
@@ -861,9 +862,9 @@ sha256sum -c checksums.txt
 | Check | Evidence |
 | --- | --- |
 | Code and gates | `make ci` passes (tidy, format, vet, lint, architecture rules, diagram sync, vulnerability scan, race tests, 97% coverage gate at 98.5%); the API-compatibility check is blocking at release (§10) |
-| Contract | The golden plans round-trip; both consumers, Definition and the Execution Service, are on `v2.0.0` and pass a stage budget of 1000 on every `ExpandCalls` (§8) |
+| Contract | The golden plans round-trip; both consumers pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (§8) |
 | Documents | This LLD, `README.md`, `ARCHITECTURE.md`, `VERSIONING.md` and `CHANGELOG.md` were checked against the code, the workflows and the tags; the design repo's copy of this LLD is identical (pair diff empty) |
-| Register | No open item; the two accepted items are the org-admin exemption and Dependabot |
+| Register | Two items in review — the consumer adoptions, closing when Definition #5 and Execution #10 merge; the two accepted items are the org-admin exemption and Dependabot |
 
 **Signed off:** Workflow team, 2026-10-13, for `v2.0.1`.
 

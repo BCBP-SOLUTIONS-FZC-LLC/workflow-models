@@ -17,8 +17,8 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 ## Current Status
 
 - **Release:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. All work branches from `main`; there is no `develop`.
-- **Consumers:** `workflow-definition-service` and the Execution Service are on `v2.0.0` and pass a stage budget (1000) on every `ExpandCalls`; a zero budget is refused (`ErrNoStageBudget`).
-- **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): two no-op required checks await an org exemption; Dependabot is off by team decision; both services bump to `v2.0.1` with one `go get`.
+- **Consumers:** `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet. A zero budget is refused (`ErrNoStageBudget`). Verify with `gh api repos/BCBP-SOLUTIONS-FZC-LLC/<repo>/contents/go.mod` before claiming a service is on a version.
+- **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): the two consumer adoptions are in review (Definition #5, Execution #10 — both already on `v2.0.1`); two no-op required checks await an org exemption; Dependabot is off by team decision.
 
 ## Common Commands
 
