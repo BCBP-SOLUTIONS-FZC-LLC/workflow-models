@@ -104,8 +104,11 @@ with Cosign keyless signing. The bundle is written by Cosign v3, which Cosign
 
 | Tag pattern | Meaning |
 |-------------|---------|
-| `v1.4.0-rc.N` | Release candidate; consumers pin these until the stable tag is cut |
-| `v1.4.0-beta.N` | Early integration testing |
+| `v2.1.0-rc.N` | Release candidate; consumers pin these until the stable tag is cut |
+| `v2.1.0-beta.N` | Early integration testing |
+
+A pre-release may use its base version's CHANGELOG section (`[2.1.0]` for
+`v2.1.0-rc.1`); the release workflow checks that the section exists.
 
 ## Compatibility matrix (library ↔ Go)
 

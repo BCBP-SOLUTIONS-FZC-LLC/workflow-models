@@ -62,7 +62,7 @@ graph LR
 
 ### Scope boundary
 
-- Definition Service imports `pkg/dsl` and `pkg/enums` directly; it keeps no copy of these types and no type alias (design doc §8).
+- Definition Service imports `pkg/dsl` and `pkg/enums` directly; it keeps no copy of these types and no type alias (design doc §8.1).
 - Execution's 18 outbound events (`workflow.instance.*`, `workflow.task.*` — e.g. `workflow.instance.paused`, `workflow.task.reassigned`, `workflow.task.sla-breached`) belong to Execution's own domain package; consumers are Audit, Notification, Tender, LLM, and the Dashboard Stream Gateway, not Definition.
 - The 5 IAM-owned inbound events Execution decodes — `DelegationStarted`, `DelegationEnded`, `TenantStateChanged`, `UserDeleted`, `UserAvailabilityChanged` — and their enum values (`initiator`, tenant `status`, delegation `scope`/`ended_reason`, force-route `direction`) live in Execution's own domain package.
 - `platform-events`' `Envelope[T]` is not re-exported here — both services import `platform-events` directly for it.
@@ -76,7 +76,7 @@ go env -w GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*
 ```
 
 ```bash
-go get github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models@vX.Y.Z
+go get github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2@vX.Y.Z   # v2+ lives at the /v2 module path
 go mod tidy
 go mod vendor   # if the consuming service vendors dependencies
 ```
@@ -176,7 +176,7 @@ CompiledCollaboration                 (root artifact)
 
 `ExecutionStep.BoundarySteps()` lists the paths of a step's boundaries. `ExternalWaits(c)` lists the receive tasks and message boundaries of the main plan that no send task in the plan feeds, each as an `ExternalWait{Key, Message, Boundary}`; `BoundaryWaitKey(host, boundaryID)` builds the key of a boundary wait. `IOVar.InputValue(vars)` and `IOVar.OutputKey()` carry the one rule for an `IOMapping` source: `=name` reads a variable, any other text is a literal.
 
-`ExpandCalls(c, maxStages)` returns a copy of a collaboration with every `CallPlan` step replaced by the `SubWorkflowStep` Execution runs, and the called plan's departments cloned into the caller as `<NodeID>::<department>`, bound to the caller's IAM departments. Both services run it, so they agree on node keys. A call's `Assignees` key names a task of the called plan, or a path of calls to one further down (`Review_Check::Check_Task`), the outermost call's entry winning. Every boundary sets exactly one of `TargetDept` and `Terminates`, and `ExpandCalls` refuses one that does not. `ErrPlanTooLarge` reports a plan over `maxStages` stages after expansion. See the design doc §2.6.
+`ExpandCalls(c, maxStages)` returns a copy of a collaboration with every `CallPlan` step replaced by the `SubWorkflowStep` Execution runs, and the called plan's departments cloned into the caller as `<NodeID>::<department>`, bound to the caller's IAM departments. Both services run it, so they agree on node keys. A call's `Assignees` key names a task of the called plan, or a path of calls to one further down (`Review_Check::Check_Task`), the outermost call's entry winning. Every boundary sets exactly one of `TargetDept` and `Terminates`, and `ExpandCalls` refuses one that does not. `maxStages` must be positive (`ErrNoStageBudget` otherwise — there is no "no limit", since nested calls grow exponentially); `ErrPlanTooLarge` reports a plan over `maxStages` stages after expansion, each call counting as one. See the design doc §5.2.
 
 ## Package reference — pkg/enums
 
@@ -188,6 +188,8 @@ CompiledCollaboration                 (root artifact)
 | `StageTypeSendTask` | `"send_task"` |
 | `StageTypeReceiveTask` | `"receive_task"` |
 | `StageTypeConnector` | `"connector"` |
+
+`AllowedBPMNElements()` returns the Tier-1 BPMN element allowlist Definition's compiler enforces, as a new slice per call, so no caller can change the list another one reads.
 
 An unrecognized `StageDef.Type` value is a valid forward-compat passthrough, not membership in a closed set — the compiler emits `UNKNOWN_STAGE_TYPE` as a warning, not an error, and compiles a passthrough `StageDef`.
 
@@ -203,8 +205,8 @@ An unrecognized `StageDef.Type` value is a valid forward-compat passthrough, not
 
 ```bash
 export GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*
-make setup      # downloads modules and installs the pre-commit hook (tidy, fmt-check, lint)
-make ci         # tidy, fmt-check, vet, lint, test-ci (race), build
+make setup      # downloads modules (root and tools/) and installs the pre-commit hook (tidy, fmt-check, vet, lint)
+make ci         # every CI gate: tidy, fmt-check, vet, lint, arch-lint, CI script tests, vuln-check, test-ci (race + coverage), coverage gate, build
 make test       # tests only
 make vuln-check # govulncheck on pkg/...
 make cover-func # coverage by function
@@ -214,13 +216,13 @@ Tests live next to the code (`dsl_test` and `enums_test` packages), not in a `te
 
 ## Testing
 
-`pkg/dsl` has a `roundtrip_test.go`: marshal a fixture → JSON → unmarshal → `reflect.DeepEqual` against the original — the drift tripwire. `expand_test.go` covers `ExpandCalls` and `stage_test.go` covers `NodeKey` and `StageDef.CreatesHumanTask`, the package's executable code; everything else in `pkg/dsl` and `pkg/enums` is a declaration. No numeric coverage gate is wired into CI.
+`pkg/dsl` has a `roundtrip_test.go`: marshal a fixture → JSON → unmarshal → `reflect.DeepEqual` against the original — the drift tripwire. `expand_test.go` covers `ExpandCalls` and `stage_test.go` covers `NodeKey` and `StageDef.CreatesHumanTask`, the package's executable code; everything else in `pkg/dsl` and `pkg/enums` is a declaration. CI gates total statement coverage at 97% (`.github/scripts/coverage-gate.sh`). `fuzz_test.go`'s `FuzzExpandCalls` pins that arbitrary input never panics `ExpandCalls` or `ExternalWaits` (`go test` replays its seeds; `go test -fuzz FuzzExpandCalls ./pkg/dsl` searches further), and `example_test.go` holds the godoc examples, their output checked as tests.
 
-`pkg/dsl/dsltest` holds golden compiled plans, written only by Definition's golden test from its real publish and run by Execution's tests, so both services test one contract (design doc §2.7). `LibraryCalls()` is a workflow calling one library module from two lanes, with call-site assignees, a nested module whose task the workflow's calls name by path, and a module that keeps its own message. `LibraryCallBoundaries()` adds an interrupting timer and message boundary on calls, each leading to an end event and so terminating. `FlowOrder()` runs its tasks in flow order across two lanes, with a return to a lane, a call on an exclusive branch and a parallel fork whose branches share a lane.
+`pkg/dsl/dsltest` holds golden compiled plans, written only by Definition's golden test from its real publish and run by Execution's tests, so both services test one contract (design doc §9.3). `LibraryCalls()` is a workflow calling one library module from two lanes, with call-site assignees, a nested module whose task the workflow's calls name by path, and a module that keeps its own message. `LibraryCallBoundaries()` adds an interrupting timer and message boundary on calls, each leading to an end event and so terminating. `FlowOrder()` runs its tasks in flow order across two lanes, with a return to a lane, a call on an exclusive branch and a parallel fork whose branches share a lane.
 
 ## CI
 
-Workflows in `.github/workflows/`: `ci.yml` runs a `changes` job that skips documentation-only changes, draft pull requests and the `skip-ci` label, then quality (format, tidy, vet, lint, arch-lint, CI script tests, vulnerabilities, SHA-pinned actions), test, a Trivy filesystem scan and an informational API-compatibility check (apidiff). `changelog-check.yml` requires a CHANGELOG entry on a PR that touches `pkg/` or the module files. `release.yml` verifies the tag and the CHANGELOG section, re-runs the gates, blocks a non-major release with an incompatible API change, builds a source archive and publishes a Cosign-signed GitHub Release. `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are no-op jobs that satisfy the org branch-protection ruleset, since a types library has no image.
+Workflows in `.github/workflows/`: `ci.yml` runs on pushes and pull requests to `main` and `develop`, starting with a `changes` job that skips documentation-only changes and draft pull requests (there is no `skip-ci` label: a skipped required check counts as passing), then quality (format, tidy, vet, lint via the separate `tools/` module, CI script tests, vulnerabilities, SHA-pinned actions), test (race detector, 97% coverage gate, arch-lint, build), a Trivy filesystem scan and an informational API-compatibility check (apidiff). `changelog-check.yml` requires a CHANGELOG entry on a PR that touches `pkg/` or the module files. `release.yml` verifies the tag and the CHANGELOG section, re-runs the gates, blocks a non-major release with an incompatible API change, builds a source archive and publishes a Cosign-signed GitHub Release. `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are no-op jobs that satisfy the org branch-protection ruleset, since a types library has no image.
 
 ## Versioning and releases
 

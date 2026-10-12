@@ -30,6 +30,7 @@ workflow-models/
 ├── SECURITY.md
 ├── Makefile
 ├── .golangci.yml
+├── tools/        ← separate module for golangci-lint (keeps it out of consumers' module graph)
 └── pkg/
     ├── dsl/      ← compiled-plan DSL types (CompiledCollaboration, CompiledPlan, StageDef, ExecutionStep, ...)
     └── enums/    ← StageType constants
@@ -48,7 +49,7 @@ package, using the black-box `dsl_test` package name).
 3. Run `make test` and confirm it passes.
 4. If it's a new discriminator value, add the constant to `pkg/enums`.
 5. Cross-check the field's semantics against the design doc
-   (`design/LLD/workflow_models_lib.md` §2–§7) — this module's shape must
+   (`design/LLD/workflow_models_lib.md` §4–§7) — this module's shape must
    stay field-for-field aligned with what Definition's compiler actually
    produces and what Execution's design actually consumes.
 6. Update `CHANGELOG.md`'s `[Unreleased]` section.
@@ -57,14 +58,14 @@ package, using the black-box `dsl_test` package name).
 
 | Layer | Location | Notes |
 |---|---|---|
-| Round-trip (golden) | `pkg/dsl/roundtrip_test.go` | marshal → unmarshal → DeepEqual; the drift tripwire (design doc §9). This is the only test tier — no unit/integration/e2e split, since there's no I/O to integration-test. |
+| Round-trip (golden) | `pkg/dsl/roundtrip_test.go` | marshal → unmarshal → DeepEqual; the drift tripwire (design doc §9.1). This is the only test tier — no unit/integration/e2e split, since there's no I/O to integration-test. |
 
 ## Before opening a PR
 
-- [ ] `make ci` passes locally (`tidy-check fmt-check vet lint arch-lint ci-scripts-test test-ci build`)
+- [ ] `make ci` passes locally (`tidy-check fmt-check vet lint arch-lint ci-scripts-test vuln-check test-ci coverage-gate build`, the same gates as CI)
 - [ ] Golden round-trip fixtures updated for any struct/field change
 - [ ] `CHANGELOG.md` `[Unreleased]` section updated
-- [ ] New exported types/fields have godoc comments (enforced by `make lint`)
+- [ ] New exported identifiers have godoc comments (enforced by `make lint`: revive `exported` and `package-comments`)
 - [ ] Use the PR template's checklist
 
 ## Releasing

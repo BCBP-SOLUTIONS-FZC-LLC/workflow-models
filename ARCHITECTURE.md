@@ -21,7 +21,7 @@ one codebase:
 
 The module holds only what both sides actually need — a type only one
 service reads or writes stays in that service's own domain package, not
-here (design doc §5).
+here (design doc §2.2).
 
 ## Package dependency graph
 
@@ -42,7 +42,7 @@ depends on anything else in this module.
 
 The compiled-plan DSL: `CompiledCollaboration` (root) → `CompiledPlan` (one
 per process that runs: the workflow's and each module's) → `DepartmentDef` (one per lane segment) → `StageDef` (one per task)
-→ `ExecutionPlan`/`ExecutionStep` (control flow). See design doc §2 for the
+→ `ExecutionPlan`/`ExecutionStep` (control flow). See design doc §4 for the
 full field-by-field reference.
 
 | Type | Role |
@@ -60,20 +60,21 @@ full field-by-field reference.
 ### `pkg/enums`
 
 Six `StageType` constants (`prep`/`review`/`approve`/`send_task`/`receive_task`/`connector`)
-and `AllowedBPMNElements` — the shared Tier-1 BPMN element allowlist Definition
+and `AllowedBPMNElements()` — the shared Tier-1 BPMN element allowlist Definition
 Service's compiler enforces and its modeler-facing discovery endpoint serves
-(design doc §4, `definition_service.md` §4.1.2/§3.3.20).
+(design doc §4.6 and §5.6, `definition_service.md` §4.1.2/§3.3.20).
 
 ## Testing model
 
 `pkg/dsl` has a `roundtrip_test.go`: marshal a fixture → JSON → unmarshal →
 `reflect.DeepEqual` against the original. This is the drift tripwire — it
 fails the moment a struct or JSON tag changes shape without the fixture
-being updated (design doc §9). `pkg/enums` has no test file; it holds only
-constants.
+being updated (design doc §9.1). `pkg/enums` holds only declarations;
+`enums_test.go` pins the wire values and that the allowlist is returned as a
+copy.
 
 `pkg/dsl/dsltest` ships golden compiled plans that Definition's publish
-produces and Execution's tests run (design doc §2.7). Definition's golden test
+produces and Execution's tests run (design doc §9.3). Definition's golden test
 writes them and fails when its output changes; `dsltest_test.go` pins what
 consumers rely on after `ExpandCalls`. Never edit a golden by hand.
 
@@ -82,8 +83,9 @@ consumers rely on after `ExpandCalls`. Never edit a golden by hand.
 `pkg/dsl`'s executable code is `ExpandCalls` (`expand.go`), tested by
 `expand_test.go`, and `NodeKey`/`CreatesHumanTask` (`stage.go`), tested by
 `stage_test.go`; everything else in `pkg/dsl` and `pkg/enums` is a
-declaration. No numeric coverage gate is wired into CI (see `Makefile`'s
-`cover-func` target and `.github/workflows/ci.yml`).
+declaration. CI gates total statement coverage at 97%, as platform-pgcommon
+does (`.github/scripts/coverage-gate.sh` on the profile `make test-ci`
+writes; `make cover-func` shows the gaps locally).
 
 ## Key invariants
 

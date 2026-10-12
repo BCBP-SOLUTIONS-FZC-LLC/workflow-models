@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-10-10
+## [2.0.0] - 2026-10-12
 
 A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`. Relative to `v1.1.0` the exported API changed incompatibly (the removals listed under `[1.4.0-rc.2]` and the `Steps` changes under `[1.4.0-rc.3]` and `[1.4.0-rc.4]`), so under semantic versioning it is a major release and Go requires the `/v2` suffix. To upgrade, change every import from `.../workflow-models/pkg/...` to `.../workflow-models/v2/pkg/...`, then adapt to the removals below. The `v1.2.0` and `v1.4.0-rc.N` tags stay published at the old module path and are never moved.
 
@@ -16,10 +16,17 @@ A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-m
 - **Module path** is `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`.
 - **Removed** `CompiledCollaboration.Messages`, `MessageDef`, `CompiledPlan.Ignored`, `DepartmentDef.Ignore`, `ExecutionStep.CallPool` and `CallPoolStep` (see `[1.4.0-rc.2]`).
 - **Changed** the boundary types (`BoundaryTimer`, `MessagePath`, `TimerPath`, `ErrorPath`) hold slices, so they are no longer comparable with `==` (see `[1.4.0-rc.4]`).
+- **Changed** `ExpandCalls(c, maxStages)` refuses `maxStages <= 0` with the new `ErrNoStageBudget` instead of reading it as "no limit": nested calls grow exponentially, so an unbounded expansion could exhaust the caller's memory. Pass a positive budget (Definition's compiler already passes `MaxUserTasks`; its publish and module-contract paths passed `0`).
+- **Changed** `enums.AllowedBPMNElements` is a function returning a new slice per call (`enums.AllowedBPMNElements()`), so no caller can change the allowlist another one reads.
 
 ### Added
 
-- CI follows platform-pgcommon's structure: a `changes` job that skips documentation-only changes, draft pull requests and the `skip-ci` label and re-runs when a draft is marked ready or the label is removed; the validate workflows take a `skip` input.
+- CI follows platform-pgcommon's structure: a `changes` job that skips documentation-only changes and draft pull requests and re-runs when a draft is marked ready; the validate workflows take a `skip` input. There is no `skip-ci` label: a skipped required check counts as passing, so a label would let a ready pull request merge with no test run.
+- CI runs on pushes and pull requests to `develop` as well as `main` (and `master`).
+- `Validate / Test` gates total statement coverage at 97% (`make test-ci` writes `coverage.out`; the PR summary shows the percentage) and runs arch-lint (go-arch-lint v1.19.0). New tests cover `ExpandCalls` errors raised inside branches, sub-workflows, boundary paths and called modules, a nil plan entry and the stage budget, and `ExternalWaits` through parallel and exclusive branches (coverage 92.4% → 98.4%).
+- `ErrNoStageBudget`.
+- `FuzzExpandCalls` (arbitrary input never panics, a successful expansion leaves no `CallPlan` step, the input is never modified) and godoc examples for `ExpandCalls` and `ExternalWaits`.
+- Doc comments on every exported identifier and a package comment per package, enforced by revive's `exported` and `package-comments` rules.
 - An API-compatibility check (apidiff): informational in CI, and a blocking gate in the release workflow that fails a non-major release whose exported API changed incompatibly.
 - A release `verify` job (tag on `main`, major version matches the module path, CHANGELOG section present), a source archive with checksums, and a Cosign keyless-signed GitHub Release.
 - `make tidy-check`, `make arch-lint` (`.go-arch-lint.yml`: `enums` is a leaf, `dsl` may import `enums`), `make ci-scripts-test` and `make api-compat`.
@@ -28,6 +35,13 @@ A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-m
 
 - Every GitHub Action is pinned to a full commit SHA, and the quality gate fails an unpinned one.
 - Go 1.26.9.
+- The root `go.mod` has no requirements: golangci-lint lives in its own `tools/` module (`make lint` runs it with `go tool -modfile=tools/go.mod`), so its ~200 requirements stay out of the module graph of every service that imports this library. Trivy's filesystem scan, the SBOM and the release source archive leave `tools/` out.
+- The reusable validate workflows receive only `CI_REPO_READ_TOKEN`, passed explicitly, and every checkout uses it with `github.token` as the fallback. The job ids are `build-image` and `smoke`; trivy-action caches its own database. The PR summary is written to the step summary too, does not fail on a fork's read-only token, and fails when change detection fails.
+- `make ci` runs every CI gate, `vuln-check` and `make coverage-gate` included; the pre-commit hook also runs `make vet`.
+
+### Fixed
+
+- `ExternalWaits(nil)` returns nil instead of panicking.
 
 ## [1.2.0] - 2026-10-09
 

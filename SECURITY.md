@@ -55,7 +55,8 @@ which publish to SNS/SQS or connect to Postgres.
 In scope for vulnerability reports:
 
 - Supply-chain vulnerabilities in this module's own dev-tooling dependencies
-  (`go.sum`, surfaced via `make vuln-check`).
+  (`tools/go.sum`; the library itself has no dependencies — `make vuln-check`
+  scans `pkg/...` and Trivy scans the repository, `tools/` excluded).
 - `dsl.ExpandCalls`, the one code path in `pkg/dsl` or `pkg/enums` that is
   not pure data: it runs on plans the consuming services decode, so a plan
   that makes it loop, panic or allocate without bound is in scope.
