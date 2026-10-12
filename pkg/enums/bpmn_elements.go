@@ -1,6 +1,8 @@
 package enums
 
-var AllowedBPMNElements = []string{
+import "slices"
+
+var allowedBPMNElements = []string{
 	"definitions",
 	"collaboration",
 	"participant",
@@ -49,3 +51,8 @@ var AllowedBPMNElements = []string{
 	"incoming",
 	"outgoing",
 }
+
+// AllowedBPMNElements returns the Tier-1 BPMN element allowlist Definition's
+// compiler enforces, diagram-only elements included. Each call returns a new
+// slice the caller may change.
+func AllowedBPMNElements() []string { return slices.Clone(allowedBPMNElements) }

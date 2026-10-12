@@ -9,13 +9,35 @@ import (
 	"strings"
 )
 
+// CallScopeSeparator joins a call's NodeID and a called department or task:
+// department "Legal" of call "CA_1" becomes "CA_1::Legal".
 const CallScopeSeparator = "::"
 
+// ErrPlanTooLarge is returned by ExpandCalls when a plan holds more stages
+// than its budget once every call is expanded.
 var ErrPlanTooLarge = errors.New("dsl: expanded plan exceeds the stage budget")
 
+// ErrNoStageBudget is returned by ExpandCalls when maxStages is not
+// positive. There is no "no limit": nested calls grow exponentially.
+var ErrNoStageBudget = errors.New("dsl: ExpandCalls needs a positive stage budget")
+
+// ExpandCalls returns a copy of c with every CallPlan step replaced by the
+// SubWorkflowStep it stands for, and the called plan's departments cloned into
+// the caller as "<NodeID>::<department>", bound to the caller's departments.
+// c is not modified. maxStages is the most stages a plan may hold after
+// expansion, each call counting as one; it must be positive.
+//
+// It returns an error for a nil c, a missing budget (ErrNoStageBudget), a plan
+// over budget (ErrPlanTooLarge), two plans with one name, a call to an unknown
+// plan or one that closes a cycle, a binding or assignee the called plan
+// lacks, and a boundary that does not set exactly one of TargetDept and
+// Terminates.
 func ExpandCalls(c *CompiledCollaboration, maxStages int) (*CompiledCollaboration, error) {
 	if c == nil {
 		return nil, errors.New("dsl: no collaboration to expand")
+	}
+	if maxStages <= 0 {
+		return nil, fmt.Errorf("%w: got %d", ErrNoStageBudget, maxStages)
 	}
 	originals := make(map[string]*CompiledPlan, len(c.Plans))
 	for _, p := range c.Plans {
@@ -68,7 +90,7 @@ type expander struct {
 
 func (e *expander) count(n int) error {
 	e.stages += n
-	if e.maxStages > 0 && e.stages > e.maxStages {
+	if e.stages > e.maxStages {
 		return fmt.Errorf("%w: plan %q holds more than %d stages", ErrPlanTooLarge, e.root.Name, e.maxStages)
 	}
 	return nil

@@ -438,8 +438,15 @@ func TestExpandCalls_OverTheStageBudget_IsPlanTooLarge(t *testing.T) {
 	if _, err := dsl.ExpandCalls(in, 7); !errors.Is(err, dsl.ErrPlanTooLarge) {
 		t.Errorf("err = %v, want ErrPlanTooLarge", err)
 	}
-	if _, err := dsl.ExpandCalls(in, 0); err != nil {
-		t.Errorf("a budget of 0 disables the check: %v", err)
+}
+
+// A missing budget is refused, never read as "no limit": nested calls grow
+// exponentially, so an unbounded expansion can exhaust the caller's memory.
+func TestExpandCalls_RefusesAMissingBudget(t *testing.T) {
+	for _, budget := range []int{0, -1} {
+		if _, err := dsl.ExpandCalls(collab(mainPlan(seq("Engineering"))), budget); !errors.Is(err, dsl.ErrNoStageBudget) {
+			t.Errorf("budget %d: err = %v, want ErrNoStageBudget", budget, err)
+		}
 	}
 }
 
@@ -698,5 +705,101 @@ func TestExpandCalls_BoundaryStepsAreWalkedToo(t *testing.T) {
 	}
 	if _, err := dsl.ExpandCalls(collab(bad), 1000); err == nil {
 		t.Error("a boundary with neither target nor terminates on a boundary's path must be refused")
+	}
+}
+
+// TestExpandCalls_RefusesABrokenCallWhereverItSits pins that a call naming a
+// missing plan fails the expansion from every place a step can sit: an error
+// deep inside a branch, a sub_workflow, a boundary path or a called module
+// must surface, never be dropped on the way up.
+func TestExpandCalls_RefusesABrokenCallWhereverItSits(t *testing.T) {
+	broken := func() []dsl.ExecutionStep { return []dsl.ExecutionStep{callStep("CA_X", "missing@v1", nil)} }
+	wrapper := &dsl.CompiledPlan{Name: "wrap@v1", Execution: dsl.ExecutionPlan{Steps: broken()}}
+	cases := []struct {
+		name string
+		in   *dsl.CompiledCollaboration
+	}{
+		{"parallel branch", collab(mainPlan(dsl.ExecutionStep{Parallel: []dsl.ParallelBranch{{DeptID: "Engineering", Steps: broken()}}}))},
+		{"exclusive branch", collab(exclusiveCalling(broken()[0]))},
+		{"sub_workflow plan", collab(mainPlan(dsl.ExecutionStep{SubWorkflow: &dsl.SubWorkflowStep{NodeID: "SP", Plan: dsl.ExecutionPlan{Steps: broken()}}}))},
+		{"sub_workflow error path", collab(mainPlan(dsl.ExecutionStep{SubWorkflow: &dsl.SubWorkflowStep{NodeID: "SP", ErrorPaths: []dsl.ErrorPath{{Terminates: true, Steps: broken()}}}}))},
+		{"sub_workflow timer path", collab(mainPlan(dsl.ExecutionStep{SubWorkflow: &dsl.SubWorkflowStep{NodeID: "SP", TimerPaths: []dsl.TimerPath{{Duration: "P1D", Terminates: true, Steps: broken()}}}}))},
+		{"sub_workflow message path", collab(mainPlan(dsl.ExecutionStep{SubWorkflow: &dsl.SubWorkflowStep{NodeID: "SP", MessagePaths: []dsl.MessagePath{{MessageName: "m", Terminates: true, Steps: broken()}}}}))},
+		{"step message path", collab(mainPlan(dsl.ExecutionStep{Sequential: []string{"Ops"}, MessagePaths: []dsl.MessagePath{{MessageName: "m", Terminates: true, Steps: broken()}}}))},
+		{"call error path", func() *dsl.CompiledCollaboration {
+			call := callStep("CA_1", "review@v1", map[string]string{"Sender": "Ops"})
+			call.CallPlan.ErrorPaths = []dsl.ErrorPath{{Terminates: true, Steps: broken()}}
+			return collab(mainPlan(call), reviewModule())
+		}()},
+		{"stage boundary timer", func() *dsl.CompiledCollaboration {
+			main := mainPlan(seq("Engineering"))
+			main.Departments[0].Stages[0].BoundaryTimer = &dsl.BoundaryTimer{Duration: "P1D", Terminates: true, Steps: broken()}
+			return collab(main)
+		}()},
+		{"stage boundary message", func() *dsl.CompiledCollaboration {
+			main := mainPlan(seq("Engineering"))
+			main.Departments[0].Stages[0].BoundaryMessage = &dsl.MessagePath{MessageName: "m", Terminates: true, Steps: broken()}
+			return collab(main)
+		}()},
+		{"inside a called module", collab(mainPlan(callStep("CA_1", "wrap@v1", nil)), wrapper)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := dsl.ExpandCalls(tc.in, 1000)
+			if err == nil || !strings.Contains(err.Error(), "missing@v1") {
+				t.Errorf("err = %v, want an error naming missing@v1", err)
+			}
+		})
+	}
+}
+
+// TestExpandCalls_RefusesABadBoundaryNestedInAPath pins that the
+// target-or-terminates rule is checked on boundaries nested in a stage
+// boundary's path, a sub_workflow's plan, a parallel branch and a
+// sub_workflow's error path.
+func TestExpandCalls_RefusesABadBoundaryNestedInAPath(t *testing.T) {
+	bad := func() []dsl.ExecutionStep {
+		return []dsl.ExecutionStep{{Sequential: []string{"Ops"}, MessagePaths: []dsl.MessagePath{{MessageName: "n"}}}}
+	}
+	cases := []struct {
+		name string
+		main *dsl.CompiledPlan
+	}{
+		{"stage boundary message path", func() *dsl.CompiledPlan {
+			main := mainPlan(seq("Engineering"))
+			main.Departments[0].Stages[0].BoundaryMessage = &dsl.MessagePath{MessageName: "m", Terminates: true, Steps: bad()}
+			return main
+		}()},
+		{"sub_workflow plan", mainPlan(dsl.ExecutionStep{SubWorkflow: &dsl.SubWorkflowStep{NodeID: "SP", Plan: dsl.ExecutionPlan{Steps: bad()}}})},
+		{"parallel branch", mainPlan(dsl.ExecutionStep{Parallel: []dsl.ParallelBranch{{DeptID: "Engineering", Steps: bad()}}})},
+		{"sub_workflow error path", mainPlan(dsl.ExecutionStep{SubWorkflow: &dsl.SubWorkflowStep{NodeID: "SP", ErrorPaths: []dsl.ErrorPath{{Terminates: true, Steps: bad()}}}})},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := dsl.ExpandCalls(collab(tc.main), 1000)
+			if err == nil || !strings.Contains(err.Error(), "message boundary") {
+				t.Errorf("err = %v, want the message boundary refused", err)
+			}
+		})
+	}
+}
+
+// A nil entry in Plans is skipped, not dereferenced, and stays nil.
+func TestExpandCalls_SkipsANilPlan(t *testing.T) {
+	in := collab(mainPlan(seq("Engineering")))
+	in.Plans = append(in.Plans, nil)
+	out, err := dsl.ExpandCalls(in, 1000)
+	if err != nil {
+		t.Fatalf("ExpandCalls: %v", err)
+	}
+	if len(out.Plans) != 2 || out.Plans[1] != nil {
+		t.Errorf("plans = %#v, want the main plan and the nil entry", out.Plans)
+	}
+}
+
+// The plan's own stages count toward the budget, before any call expands.
+func TestExpandCalls_OwnStagesCountTowardTheBudget(t *testing.T) {
+	if _, err := dsl.ExpandCalls(collab(mainPlan(seq("Engineering", "Ops"))), 1); !errors.Is(err, dsl.ErrPlanTooLarge) {
+		t.Errorf("err = %v, want ErrPlanTooLarge for two stages over a budget of one", err)
 	}
 }

@@ -20,6 +20,9 @@ const (
 )
 
 // stage finds the stage whose node key is key, returning its department.
+// goldenBudget comfortably exceeds every golden plan's expanded stage count.
+const goldenBudget = 1000
+
 func stage(plan *dsl.CompiledPlan, key string) (*dsl.DepartmentDef, *dsl.StageDef) {
 	dept, node, _ := strings.Cut(key, "/")
 	for i := range plan.Departments {
@@ -48,7 +51,7 @@ func TestLibraryCalls(t *testing.T) {
 	if c.SchemaVersion != dsl.CurrentSchemaVersion || c.MainPlan != "Golden" {
 		t.Fatalf("schema_version %d, main_plan %q; want %d and Golden", c.SchemaVersion, c.MainPlan, dsl.CurrentSchemaVersion)
 	}
-	expanded, err := dsl.ExpandCalls(&c, 0)
+	expanded, err := dsl.ExpandCalls(&c, goldenBudget)
 	if err != nil {
 		t.Fatalf("golden does not expand: %v", err)
 	}
@@ -93,7 +96,7 @@ func TestLibraryCallBoundaries(t *testing.T) {
 	if err := json.Unmarshal(dsltest.LibraryCallBoundaries(), &c); err != nil {
 		t.Fatalf("golden does not decode: %v", err)
 	}
-	expanded, err := dsl.ExpandCalls(&c, 0)
+	expanded, err := dsl.ExpandCalls(&c, goldenBudget)
 	if err != nil {
 		t.Fatalf("golden does not expand: %v", err)
 	}
@@ -123,7 +126,7 @@ func TestFlowOrder(t *testing.T) {
 	if err := json.Unmarshal(dsltest.FlowOrder(), &c); err != nil {
 		t.Fatalf("golden does not decode: %v", err)
 	}
-	expanded, err := dsl.ExpandCalls(&c, 0)
+	expanded, err := dsl.ExpandCalls(&c, goldenBudget)
 	if err != nil {
 		t.Fatalf("golden does not expand: %v", err)
 	}

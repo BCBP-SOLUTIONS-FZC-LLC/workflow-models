@@ -67,10 +67,37 @@ func TestExternalWaits_NoMainPlan(t *testing.T) {
 	if got := dsl.ExternalWaits(&dsl.CompiledCollaboration{MainPlan: "missing"}); len(got) != 0 {
 		t.Errorf("ExternalWaits of a collaboration with no main plan = %#v, want none", got)
 	}
+	if got := dsl.ExternalWaits(nil); got != nil {
+		t.Errorf("ExternalWaits(nil) = %#v, want nil", got)
+	}
 }
 
 func TestWaitKeys(t *testing.T) {
 	if got := dsl.BoundaryWaitKey("Ops/Prep", "B1"); got != "Ops/Prep#B1" {
 		t.Errorf("BoundaryWaitKey = %q", got)
+	}
+}
+
+// A sub_workflow's message boundary is an outside wait wherever the
+// sub_workflow sits: on a parallel branch or an exclusive branch.
+func TestExternalWaits_SubWorkflowsOnBranches(t *testing.T) {
+	sub := func(node, boundary string) []dsl.ExecutionStep {
+		return []dsl.ExecutionStep{{SubWorkflow: &dsl.SubWorkflowStep{NodeID: node, MessagePaths: []dsl.MessagePath{
+			{MessageName: "cancel", BoundaryID: boundary, Terminates: true},
+		}}}}
+	}
+	c := &dsl.CompiledCollaboration{MainPlan: "main", Plans: []*dsl.CompiledPlan{{
+		Name: "main",
+		Execution: dsl.ExecutionPlan{Steps: []dsl.ExecutionStep{
+			{Parallel: []dsl.ParallelBranch{{DeptID: "Ops", Steps: sub("SubP", "B_P")}}},
+			{Exclusive: []dsl.ExclusiveBranch{{Target: "Ops", Steps: sub("SubX", "B_X")}}},
+		}},
+	}}}
+	want := []dsl.ExternalWait{
+		{Key: "SubP#B_P", Message: "cancel", Boundary: true},
+		{Key: "SubX#B_X", Message: "cancel", Boundary: true},
+	}
+	if got := dsl.ExternalWaits(c); !reflect.DeepEqual(got, want) {
+		t.Errorf("ExternalWaits = %#v, want %#v", got, want)
 	}
 }
