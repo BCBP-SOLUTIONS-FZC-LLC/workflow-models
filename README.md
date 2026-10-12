@@ -460,6 +460,7 @@ CI reads one optional secret, `CI_REPO_READ_TOKEN` (checkout of a private repo; 
 | **No shared mutable state** | No exported variable can be changed by an importer: the allowlist and the goldens are returned as copies |
 | **Supply chain** | No dependencies; every CI action pinned to a commit SHA (enforced); checkouts never persist credentials; one read-only secret, passed explicitly |
 | **Signed releases** | `checksums.txt` (source archive + SBOM) is Cosign keyless-signed and verified before publishing; verify with VERSIONING.md *Verifying a release* |
+| **Known gaps** | No ruleset protects the release tags and GitHub releases are mutable: a moved tag would reach a fresh `go get` undetected, since this private module is fetched with `GONOSUMDB`. Open in LLD §13 — fix: a `refs/tags/v*` ruleset blocking update and deletion, and immutable releases |
 | **Reporting** | By email per `SECURITY.md` — never a public issue |
 
 ---
@@ -487,7 +488,8 @@ See [VERSIONING.md](./VERSIONING.md). Summary:
 | **PATCH** | Doc-only correction, internal test fixture update |
 
 ```bash
-# Cut on the merged commit on main, never inside a pull request; a published tag is never moved.
+# Cut on the merged commit on main, never inside a pull request; never move or delete a
+# published tag — no ruleset enforces this yet (LLD §13).
 git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
@@ -507,7 +509,7 @@ Six workflow files:
 - **`docs.yml`** — architecture diagram sync on documentation-only changes, which `ci.yml` skips.
 - **`release.yml`** — tag-triggered: verify → re-validate → blocking API compatibility → Trivy → source archive → Cosign-signed GitHub Release.
 
-The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from the org-wide ruleset (id 17391267); the two no-ops go once org admins exempt this repo. Details: LLD §10–§11.
+The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from the org-wide ruleset (id 17391267); the two no-ops go once org admins exempt this repo. Details: LLD §10–§11. Merging also needs one approving review from a code owner (`@BCBP-SOLUTIONS-FZC-LLC/workflow`, two members), dismissed on new pushes.
 
 ---
 

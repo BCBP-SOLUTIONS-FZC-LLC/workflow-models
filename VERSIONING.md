@@ -37,7 +37,7 @@ A MAJOR bump moves the module path (`…/workflow-models/v3`), and every consume
 - **Within a major version:** no breaking change to the public contract above.
 - **MINOR:** safe to `go get` without code changes; a consumer that predates a new optional field tolerates it at runtime (decode policy, LLD §6).
 - **PATCH:** drop-in replacement.
-- **Tags are immutable:** a published tag is never moved or deleted; a bad release is superseded by the next one.
+- **Tags are immutable by policy:** a published tag is never moved or deleted; a bad release is superseded by the next one. No ruleset enforces this yet — protecting `refs/tags/v*` and enabling immutable releases are open in LLD §13.
 
 ### Wire format guarantee
 
