@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.27 | 2026-10-13 | **Sign-off recorded** (§13). The register holds no open item: every row is closed or accepted, and the evidence behind the sign-off is stated in §13. No type, wire or API change. |
 | 2.26 | 2026-10-13 | **Outside waits in stage boundary paths** (§5.3, §13). `ExternalWaits` walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside such a path is listed; it was missed. Additive, released as `v2.0.1`. The `develop` branch is retired: CI runs on `main`, and the branch-protection row of §13 is gone. §1.2, §4.2, §8.2 and §13 state the current position: Definition and Execution on `v2.0.0`, `IAMDepartmentID` filled by Definition, the register's accepted items named, and the register's settled rows struck through with their closure notes (none deleted), the Dependabot row corrected (`tools/` is never given to Dependabot) and the manual update procedure stated in §3.1. |
 | 2.25 | 2026-10-12 | **No-op CI jobs reduced to what the org ruleset requires** (§10.2, §10.6, §11.2, §13). The ruleset on `main` (id 17391267) requires six checks, not seven: `Lint Dockerfile` was never required and is removed from `ci.yml`. `release.yml` drops its `Build image (cache)` and `Smoke tests` placeholders, since tags are not subject to branch protection. `ci.yml` keeps those two as no-ops, depending only on `changes`; Trivy now needs only `validate-test` (Appendix A #17). Documents aligned with the repository's current state: §1.2 and §13 record the merge path through PR #5 and the revisions the design repo's copy lacks; Appendix A gains #17–#18; `README.md`, `ARCHITECTURE.md` and `.claude/CLAUDE.md` were checked claim by claim against the code, Makefile, workflows and tags. No type, wire or API change. |
 | 2.24 | 2026-10-12 | **Architecture document and diagram set** (§5.7). `ARCHITECTURE.md` follows the platform services' architecture-document structure, with nine diagrams sourced from `docs/architecture/mermaid/` and kept identical by `make docs-check` (new `docs-mermaid-sync.sh`, run by `Validate / Quality` and the new `docs.yml`). It and the README had said the two packages have no edge; `pkg/dsl` imports `pkg/enums`, as `.go-arch-lint.yml` permits. §5.7 named Definition's task-limit code `BPMN_TASK_LIMIT_EXCEEDED`; it is `TASK_LIMIT_EXCEEDED`. No type or wire change. |
@@ -853,6 +854,18 @@ sha256sum -c checksums.txt
 | Dockerfile-less repository exemption | Org admins | **Accepted, not a blocker.** Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
 | Dependabot | Workflow team | **Accepted, not a blocker.** Off by decision (`dependabot.yml.disabled`, as in `platform-pgcommon` and `iam-org-membership`). Enabling it needs the `/` gomod and `github-actions` entries already in that file; `tools/` is not given to Dependabot and is bumped by hand (§3.1). |
 | ~~Published copy of this document~~ | Workflow team | **Closed:** the design repo's copy is synced from this one (revs 2.20 to 2.26) and the pair diff is empty. |
+
+
+### Sign-off
+
+| Check | Evidence |
+| --- | --- |
+| Code and gates | `make ci` passes (tidy, format, vet, lint, architecture rules, diagram sync, vulnerability scan, race tests, 97% coverage gate at 98.5%); the API-compatibility check is blocking at release (§10) |
+| Contract | The golden plans round-trip; both consumers, Definition and the Execution Service, are on `v2.0.0` and pass a stage budget of 1000 on every `ExpandCalls` (§8) |
+| Documents | This LLD, `README.md`, `ARCHITECTURE.md`, `VERSIONING.md` and `CHANGELOG.md` were checked against the code, the workflows and the tags; the design repo's copy of this LLD is identical (pair diff empty) |
+| Register | No open item; the two accepted items are the org-admin exemption and Dependabot |
+
+**Signed off:** Workflow team, 2026-10-13, for `v2.0.1`.
 
 ---
 
