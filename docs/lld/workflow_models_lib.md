@@ -10,7 +10,7 @@
 | Library | `workflow-models` (shared compiled-plan DSL and discriminators) |
 | Go module | `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` (Go 1.26.9) |
 | Packages | `pkg/dsl`, `pkg/dsl/dsltest` (test data), `pkg/enums` |
-| Status | `v2.0.1` released; latest tag `v2.0.1` (§1.2) |
+| Status | `v2.0.2` released (documentation only; same code as `v2.0.1`); latest tag `v2.0.2` (§1.2) |
 | Producer | `workflow-definition-service` (BPMN compiler) |
 | Consumer | Execution Service (`workflow-execution-service`) |
 | Supersedes | `compiled_plan_contract.md` (`platform-workflow-dsl`) (§1.5) |
@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.30 | 2026-10-13 | **`v2.0.2` released** (§1.2). A documentation release: revs 2.28–2.29's corrections and the reserved-field and `ExternalWaits` doc comments, with no behaviour, API or wire change. Consumers on `v2.0.1` need not upgrade. |
 | 2.29 | 2026-10-13 | **Release-integrity and governance gaps recorded** (§7.3, §9.3, §10.2, §11.2, §12, §13). A review of the repository's settings found: no ruleset protects the release tags (only `main` is covered), the GitHub releases are mutable, and `main`'s required code-owner approval rests on a two-member team. All are now open in §13 with their fixes; §7.3's "tags are never moved" is marked as policy rather than enforcement. §10.2 records the approval rule; §9.3 and the sign-off record that Definition's `TestGolden` reproduces the goldens against `v2.0.1`. The design-repo sync row is reopened for revs 2.28–2.29, and the `go 1.26.9` directive is noted. No type, wire or API change. |
 | 2.28 | 2026-10-13 | **Adoption status corrected; a reserved field marked** (§1.2, §4.4, §5.3, §8.2, §13). Rev 2.27 recorded both consumers as on `v2.0.0` and closed their register rows, but neither service's `main` imports the module: the adoptions are open pull requests (Definition #5, Execution #10), now pinning `v2.0.1` so Execution's outside-answer check has the boundary-path fix. The rows are reopened as in review. `ExecutionStep.MessagePaths` is marked reserved — the compiler never produces it and `ExternalWaits` does not read it. `ARCHITECTURE.md`'s outside-waits diagram now shows boundary-path waits before step waits, as the code returns them. No type, wire or API change. |
 | 2.27 | 2026-10-13 | **Sign-off recorded** (§13). The register holds no open item: every row is closed or accepted, and the evidence behind the sign-off is stated in §13. No type, wire or API change. |
@@ -92,7 +93,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.1`, tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.2` — documentation only, the same code as `v2.0.1` — tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
 
 ### 1.3 Relationship to the internal HTTP contracts
 
