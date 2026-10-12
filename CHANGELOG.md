@@ -15,7 +15,7 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 ### Changed
 
 - The `develop` branch is retired: CI runs on pushes and pull requests to `main` and `master`, and all work branches from `main`.
-- The documents state the release position: Definition is on `v2.0.0` with a stage budget on every expansion; the Execution Service is on `v1.2.0` and passes `0` to `ExpandCalls` until it moves.
+- The documents state the release position: Definition and the Execution Service are on `v2.0.0`, each with a stage budget of 1000 on every expansion.
 
 ## [2.0.0] - 2026-10-12
 

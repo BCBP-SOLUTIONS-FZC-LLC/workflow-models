@@ -5,7 +5,7 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
 **Design:** LLD rev 2.25 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
-**Status:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. Definition is on `v2.0.0`; the Execution Service is on `v1.2.0` (LLD §13).
+**Status:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. Definition and the Execution Service are on `v2.0.0` (LLD §13).
 
 ---
 
@@ -521,7 +521,7 @@ The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smo
 
 | Importer | Packages used | Version today | Purpose |
 |---|---|---|---|
-| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v1.2.0` (pre-`/v2` path) | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
+| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.0.0` | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
 | **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | not imported yet | Decode, expand and run plans; key tasks and outside waits |
 
 Open: Definition moves to `/v2` with a stage budget on every `ExpandCalls` call; Execution adopts the module (LLD §8.3, §13).

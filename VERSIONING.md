@@ -50,14 +50,14 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 | `v2.0.1` | Released (CHANGELOG `[2.0.1]`) | `…/workflow-models/v2` | `1.26.9+` | Latest |
 | `v2.0.0` | Released (CHANGELOG `[2.0.0]`) | `…/workflow-models/v2` | `1.26.9+` | Latest major |
 | `v2.0.0-rc.1` | Release candidate | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.0` |
-| `v1.2.0` | Superseded — pinned by `workflow-execution-service` today | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
+| `v1.2.0` | Superseded — no service pins it | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
 | `v1.4.0-rc.x` | Release candidates at the `v1` path | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
 | `v1.1.0`, `v1.0.0` | Stable, superseded | `…/workflow-models` | `1.26.4+` | Superseded |
 
 Before a consumer takes `v2.0.0` or later, resolve these cross-repo items (LLD §8.3, §13):
 
-- **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition does (`domain.MaxPlanStages`); the Execution Service passes `0` in its plan loading until it moves.
-- **The Execution Service is on `v1.2.0`** at the pre-`/v2` path; it takes the `/v2` imports with `v2.0.0`.
+- **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition and the Execution Service both do (`domain.MaxPlanStages`, 1000).
+- **Both services have moved**: Definition and the Execution Service are on `v2.0.0` at the `/v2` path.
 
 Update this table with each stable tag. When a new major line ships, the previous major receives security fixes only for six months (`SECURITY.md`).
 
@@ -142,9 +142,9 @@ Both match `release.yml`'s `v[0-9]*.[0-9]*.[0-9]*-*` trigger and produce a signe
 
 | workflow-models | Go (`go.mod`) | `SchemaVersion` | Dependencies | Consumers today |
 |---|---|---|---|---|
-| `v2.0.0` and later | `1.26.9+` | `1` | none (golangci-lint in the separate `tools/` module) | Definition: on `rc.1`, moving to `v2.0.0`; Execution: moving from `v1.2.0` |
+| `v2.0.0` and later | `1.26.9+` | `1` | none (golangci-lint in the separate `tools/` module) | Definition and Execution |
 | `v2.0.0-rc.1` | `1.26.9` | `1` | golangci-lint as a `tool` requirement in the root `go.mod` (its ~200 modules enter a consumer's module graph) | — |
-| `v1.2.0` / `v1.4.0-rc.x` | `1.26.4+` | `1` | golangci-lint as a `tool` requirement in the root `go.mod` | Definition (`v1.2.0`) |
+| `v1.2.0` / `v1.4.0-rc.x` | `1.26.4+` | `1` | golangci-lint as a `tool` requirement in the root `go.mod` | none |
 
 No library is re-exported: `platform-events`' `Envelope[T]` is imported by each service directly.
 
