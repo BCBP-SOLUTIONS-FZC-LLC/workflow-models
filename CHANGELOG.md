@@ -6,9 +6,16 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-10-13
+
 ### Fixed
 
-- `ExternalWaits` also walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside a stage boundary's path is listed as an outside wait. Additive; it ships as `v2.0.1`.
+- `ExternalWaits` also walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside a stage boundary's path is listed as an outside wait. Additive.
+
+### Changed
+
+- The `develop` branch is retired: CI runs on pushes and pull requests to `main` and `master`, and all work branches from `main`.
+- The documents state the release position: Definition is on `v2.0.0` with a stage budget on every expansion; the Execution Service is on `v1.2.0` and passes `0` to `ExpandCalls` until it moves.
 
 ## [2.0.0] - 2026-10-12
 

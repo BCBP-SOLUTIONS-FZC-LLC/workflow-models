@@ -330,7 +330,7 @@ There is no container image, binary or Helm chart: the module is published by it
 
 ### CI pipeline
 
-Every push and pull request to `main`, `master` or `develop` runs `ci.yml`. Six checks are required on `main` by the org-wide ruleset (id 17391267). Two of them, `Build image (cache)` and `Smoke tests`, are no-op jobs kept only so the ruleset resolves — there is no Dockerfile, image or runtime; nothing depends on them, and they go once org admins exempt this repo. The release pipeline has none (LLD §10–§11).
+Every push and pull request to `main` or `master` runs `ci.yml`. Six checks are required on `main` by the org-wide ruleset (id 17391267). Two of them, `Build image (cache)` and `Smoke tests`, are no-op jobs kept only so the ruleset resolves — there is no Dockerfile, image or runtime; nothing depends on them, and they go once org admins exempt this repo. The release pipeline has none (LLD §10–§11).
 
 > Source: [`docs/architecture/mermaid/ci-pipeline.mmd`](docs/architecture/mermaid/ci-pipeline.mmd)
 

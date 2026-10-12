@@ -10,7 +10,7 @@
 | Library | `workflow-models` (shared compiled-plan DSL and discriminators) |
 | Go module | `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` (Go 1.26.9) |
 | Packages | `pkg/dsl`, `pkg/dsl/dsltest` (test data), `pkg/enums` |
-| Status | `v2.0.0` released; latest tag `v2.0.0` (§1.2) |
+| Status | `v2.0.1` released; latest tag `v2.0.1` (§1.2) |
 | Producer | `workflow-definition-service` (BPMN compiler) |
 | Consumer | Execution Service (`workflow-execution-service`) |
 | Supersedes | `compiled_plan_contract.md` (`platform-workflow-dsl`) (§1.5) |
@@ -24,7 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
-| 2.26 | 2026-10-13 | **Outside waits in stage boundary paths** (§5.3, §13). `ExternalWaits` walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside such a path is listed; it was missed. Additive, `v2.0.1`. §1.2, §4.2, §8.2 and §13 state the current position: PR #5 merged, Execution on `v1.2.0`, Definition on `rc.1`, `IAMDepartmentID` filled by Definition. |
+| 2.26 | 2026-10-13 | **Outside waits in stage boundary paths** (§5.3, §13). `ExternalWaits` walks the `Steps` of a stage's `BoundaryTimer` and `BoundaryMessage`, so a sub-workflow with a message boundary inside such a path is listed; it was missed. Additive, released as `v2.0.1`. The `develop` branch is retired: CI runs on `main`, and the branch-protection row of §13 is gone. §1.2, §4.2, §8.2 and §13 state the current position: Execution on `v1.2.0`, Definition on `v2.0.0`, `IAMDepartmentID` filled by Definition, the register's accepted items named. |
 | 2.25 | 2026-10-12 | **No-op CI jobs reduced to what the org ruleset requires** (§10.2, §10.6, §11.2, §13). The ruleset on `main` (id 17391267) requires six checks, not seven: `Lint Dockerfile` was never required and is removed from `ci.yml`. `release.yml` drops its `Build image (cache)` and `Smoke tests` placeholders, since tags are not subject to branch protection. `ci.yml` keeps those two as no-ops, depending only on `changes`; Trivy now needs only `validate-test` (Appendix A #17). Documents aligned with the repository's current state: §1.2 and §13 record the merge path through PR #5 and the revisions the design repo's copy lacks; Appendix A gains #17–#18; `README.md`, `ARCHITECTURE.md` and `.claude/CLAUDE.md` were checked claim by claim against the code, Makefile, workflows and tags. No type, wire or API change. |
 | 2.24 | 2026-10-12 | **Architecture document and diagram set** (§5.7). `ARCHITECTURE.md` follows the platform services' architecture-document structure, with nine diagrams sourced from `docs/architecture/mermaid/` and kept identical by `make docs-check` (new `docs-mermaid-sync.sh`, run by `Validate / Quality` and the new `docs.yml`). It and the README had said the two packages have no edge; `pkg/dsl` imports `pkg/enums`, as `.go-arch-lint.yml` permits. §5.7 named Definition's task-limit code `BPMN_TASK_LIMIT_EXCEEDED`; it is `TASK_LIMIT_EXCEEDED`. No type or wire change. |
 | 2.23 | 2026-10-12 | **Fuzzing, examples and a nil-safe `ExternalWaits`** (§3, §5.3, §9.2). `ExternalWaits(nil)` returns nil, as `ExpandCalls(nil)` returns an error, instead of panicking. New `FuzzExpandCalls` pins that arbitrary input never panics, a successful expansion leaves no `CallPlan` step and the input is never modified; new godoc examples for `ExpandCalls` and `ExternalWaits`. No type or wire change. |
@@ -89,7 +89,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** `v2.0.0` is at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, released from `main` after PR #5, with the tag `v2.0.0` (§11.2). Work after it branches from `main`. `workflow-definition-service` pins `v2.0.0-rc.1` and references the module's types directly (§8.1). The Execution Service pins `v1.2.0` at the pre-`/v2` path and imports `pkg/dsl` (§8.2). Moving both to `v2.0.0` is §8.3.
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.1`, tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` is on `v2.0.0` and references the module's types directly (§8.1). The Execution Service pins `v1.2.0` at the pre-`/v2` path and imports `pkg/dsl` (§8.2); moving it is §8.3.
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -665,7 +665,7 @@ The `.github/` directory follows `platform-pgcommon`'s, scoped to a library that
 
 | File | Trigger | Purpose |
 | --- | --- | --- |
-| `workflows/ci.yml` | push and pull request to `main`, `master`, `develop`; `workflow_dispatch` | The pipeline of §10.2–§10.8 |
+| `workflows/ci.yml` | push and pull request to `main`, `master`; `workflow_dispatch` | The pipeline of §10.2–§10.8 |
 | `workflows/validate-quality.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | The quality gate, §10.4 |
 | `workflows/validate-test.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | The test gate, §10.5 |
 | `workflows/changelog-check.yml` | pull request touching `pkg/**`, `go.mod`, `go.sum` | Requires a `CHANGELOG.md` change, §10.8 |
@@ -839,16 +839,14 @@ sha256sum -c checksums.txt
 | Item | Owner | Status |
 | --- | --- | --- |
 | `CompiledCollaboration.SchemaVersion` | Definition Service | Factory/Strategy compatibility layer, `execution_service.md` §2.5 (§7.1) |
-| `Extras`/`IOMapping` key registry | Definition Service / Execution team | Empty — populate as keys are given real meaning (§6) |
+| `Extras`/`IOMapping` key registry | Definition Service / Execution team | Empty by design: a key is added here when it is given a meaning (§6) |
 | ~~`platform-models` naming collision~~ | IAM | **Closed (rev 2.21):** IAM dropped `platform-models` without building it, so no collision remains and `workflow-models` stays the one home of the types it holds (Appendix A #1). |
 | This module's own event `.v2` dual-publish window | Execution team | **N/A** — moot: `pkg/events` was retired (rev 2.4, §4.7) before this was ever needed; Execution's own outbound catalogue's 30-day precedent (`execution_service.md` §6.8) remains the number to carry over if an event is ever added back (§7.2) |
-| `CompiledPlan.TaskQueue` tier-based routing logic | Definition Service | Documented intent only, zero compiler logic exists (§4.2) |
+| `CompiledPlan.TaskQueue` tier-based routing | Definition Service | Decided: Definition stamps the default queue; tier routing is not built and the field is documented intent (§4.2) |
 | ~~`DepartmentDef.IAMDepartmentID` never populated~~ | Definition Service | **Closed:** Definition fills it from the lane's `dept_id` (§4.2). |
-| Definition and Execution on `v2.0.0` with a stage budget everywhere | Definition Service, Execution Service | Open — §8.3: Definition is on `rc.1` and its publish and module-contract paths pass `0`; Execution is on `v1.2.0` and passes `0` in its plan loading. |
-| Branch protection on `develop` | Org admins | Open — `main` requires pull requests, linear history and the six checks; `develop` has no rules, so CI there is advisory. |
+| Definition and Execution on `v2.0.1` with a stage budget everywhere | Definition Service, Execution Service | Definition is on `v2.0.0` and passes the budget `domain.MaxPlanStages` on every expansion; Execution is on `v1.2.0` and passes `0` in its plan loading until it moves (§8.3). |
 | Dockerfile-less repository exemption | Org admins | Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
 | Dependabot | Workflow team | Off by decision (`dependabot.yml.disabled`, as in `platform-pgcommon` and `iam-org-membership`); enabling it needs `/` and `/tools` gomod entries plus `github-actions`. |
-| Published copy of this document | Workflow team | Sync revs 2.20–2.25 to the design repo's copy. |
 
 ---
 

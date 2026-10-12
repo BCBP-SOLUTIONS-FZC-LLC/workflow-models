@@ -47,15 +47,16 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 
 | Version | Status | Module path | Go | Supported until |
 |---------|--------|-------------|----|-----------------|
+| `v2.0.1` | Released (CHANGELOG `[2.0.1]`) | `…/workflow-models/v2` | `1.26.9+` | Latest |
 | `v2.0.0` | Released (CHANGELOG `[2.0.0]`) | `…/workflow-models/v2` | `1.26.9+` | Latest major |
 | `v2.0.0-rc.1` | Release candidate | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.0` |
 | `v1.2.0` | Superseded — pinned by `workflow-execution-service` today | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
 | `v1.4.0-rc.x` | Release candidates at the `v1` path | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
 | `v1.1.0`, `v1.0.0` | Stable, superseded | `…/workflow-models` | `1.26.4+` | Superseded |
 
-Before `v2.0.0` is adopted, resolve or accept these cross-repo items (LLD §8.3, §13):
+Before a consumer takes `v2.0.0` or later, resolve these cross-repo items (LLD §8.3, §13):
 
-- **Definition passes `0` to `ExpandCalls`** on its publish and module-contract paths; from `v2.0.0` that returns `ErrNoStageBudget`. It must pass a budget when it takes `v2.0.0`; the Execution Service does the same.
+- **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition does (`domain.MaxPlanStages`); the Execution Service passes `0` in its plan loading until it moves.
 - **The Execution Service is on `v1.2.0`** at the pre-`/v2` path; it takes the `/v2` imports with `v2.0.0`.
 
 Update this table with each stable tag. When a new major line ships, the previous major receives security fixes only for six months (`SECURITY.md`).
@@ -94,7 +95,7 @@ The module itself is additionally protected by `go.sum`: the module proxy's chec
 |-----|-------------|---------|
 | `vX.Y.Z` | `release.yml` on a pushed tag | A stable release; `X` ≥ 2 lives at the `/vX` module path |
 | `vX.Y.Z-rc.N` / `vX.Y.Z-beta.N` | `release.yml` on a pushed tag | A pre-release (below); a GitHub pre-release |
-| a branch commit (`main`, `develop`) | — | Not a version; consumers never pin a pseudo-version of this module |
+| a branch commit (`main`) | — | Not a version; consumers never pin a pseudo-version of this module |
 
 `release.yml` refuses a tag that is not on `origin/main`, does not point at the checked-out commit, or whose major does not match the module path's `/vN` (`verify-release-tag.sh`).
 

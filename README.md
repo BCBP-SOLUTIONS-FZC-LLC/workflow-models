@@ -5,7 +5,7 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
 **Design:** LLD rev 2.25 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
-**Status:** `v2.0.0` is released (CHANGELOG `[2.0.0]`) from `main` after PR #5. Definition is on `v2.0.0-rc.1`; the Execution Service is on `v1.2.0` (LLD §13).
+**Status:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. Definition is on `v2.0.0`; the Execution Service is on `v1.2.0` (LLD §13).
 
 ---
 
@@ -500,7 +500,7 @@ git push origin vX.Y.Z
 
 Six workflow files:
 
-- **`ci.yml`** — orchestrator, on pushes and pull requests to `main`, `master` and `develop`. A `changes` job skips the expensive jobs for documentation-only changes and draft pull requests (there is no `skip-ci` label: a skipped required check counts as passing), then runs `validate-test.yml` and `validate-quality.yml` in parallel with API compatibility (apidiff, informational), a Trivy filesystem scan + SBOM (after `validate-test`), two no-op jobs required by the org ruleset (`Build image (cache)`, `Smoke tests` — no Dockerfile or runtime exists; nothing depends on them) and the PR summary.
+- **`ci.yml`** — orchestrator, on pushes and pull requests to `main` and `master`. A `changes` job skips the expensive jobs for documentation-only changes and draft pull requests (there is no `skip-ci` label: a skipped required check counts as passing), then runs `validate-test.yml` and `validate-quality.yml` in parallel with API compatibility (apidiff, informational), a Trivy filesystem scan + SBOM (after `validate-test`), two no-op jobs required by the org ruleset (`Build image (cache)`, `Smoke tests` — no Dockerfile or runtime exists; nothing depends on them) and the PR summary.
 - **`validate-test.yml`** (reusable) — `make test-ci` (`-race`, coverage) → coverage gate (**97%**) → coverage artifact → arch-lint → `make build`.
 - **`validate-quality.yml`** (reusable) — module download and verify (root + `tools/`) → HTML-escaped-operator check → actions pinned to commit SHAs → format → tidy → vet → lint (doc comments enforced) → CI-script tests → architecture diagram sync → govulncheck.
 - **`changelog-check.yml`** — fails a pull request touching `pkg/**`, `go.mod` or `go.sum` without a `CHANGELOG.md` update.
