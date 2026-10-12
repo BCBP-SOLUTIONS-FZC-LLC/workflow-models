@@ -1,15 +1,13 @@
 graph LR
     changes["Detect changes<br/>docs-only? draft PR?"]
     vt["Validate / Test / test<br/>race + coverage ≥ 97% · arch-lint · build"]
-    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · govulncheck"]
+    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · diagram sync · govulncheck"]
     api["API compatibility<br/>apidiff — informational"]
-    bi["Build image (cache)<br/>placeholder"]
-    ld["Lint Dockerfile<br/>placeholder"]
-    smoke["Smoke tests<br/>placeholder"]
     trivy["Trivy CVE scan<br/>fs scan · SARIF · SBOM (tools/ skipped)"]
+    bi["Build image (cache)<br/>no-op — org ruleset only"]
+    smoke["Smoke tests<br/>no-op — org ruleset only"]
     prs["PR summary<br/>pull requests only"]
 
-    changes --> vt & vq & api & bi & ld
-    vt --> smoke & trivy
-    bi --> smoke & trivy
-    vt & vq & api & bi & ld & smoke & trivy --> prs
+    changes --> vt & vq & api & bi & smoke
+    vt --> trivy
+    vt & vq & api & trivy & bi & smoke --> prs

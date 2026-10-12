@@ -10,7 +10,7 @@ Standalone Mermaid source files. `ARCHITECTURE.md` embeds every one of these `.m
 | [`expand-calls-flow.mmd`](mermaid/expand-calls-flow.mmd) | `ExpandCalls`: input checks, boundary checks, clone, the step walk, call resolution, scoping, binding, assignees, the stage budget | ARCHITECTURE.md § Call expansion flow, LLD §5.2 |
 | [`external-waits-flow.mmd`](mermaid/external-waits-flow.mmd) | `ExternalWaits`: receive tasks and message boundaries no send task feeds, in return order | ARCHITECTURE.md § Outside waits flow, LLD §5.3 |
 | [`data-model.mmd`](mermaid/data-model.mmd) | The wire types root to leaf, every edge a JSON field, the recursive step lists | ARCHITECTURE.md § Data model, LLD §4 |
-| [`ci-pipeline.mmd`](mermaid/ci-pipeline.mmd) | `ci.yml` job graph and the seven required checks | ARCHITECTURE.md § Distribution, LLD §10 |
+| [`ci-pipeline.mmd`](mermaid/ci-pipeline.mmd) | `ci.yml` job graph and the six required checks (two of them no-ops for the org ruleset) | ARCHITECTURE.md § Distribution, LLD §10 |
 | [`release-pipeline.mmd`](mermaid/release-pipeline.mmd) | `release.yml` job graph, verify to signed GitHub Release | ARCHITECTURE.md § Distribution, LLD §11 |
 | [`documentation-assets.mmd`](mermaid/documentation-assets.mmd) | Documentation sources and what renders them | ARCHITECTURE.md § Documentation assets |
 

@@ -100,7 +100,7 @@ The module itself is additionally protected by `go.sum`: the module proxy's chec
 
 ## Maintainer release process
 
-1. **Merge** every change for the release to `main` through a reviewed pull request; CI's seven required checks must be green.
+1. **Merge** every change for the release to `main` through a reviewed pull request; CI's six required checks must be green.
 
 2. **Update `CHANGELOG.md`** in that pull request: move `[Unreleased]` entries into a new `## [X.Y.Z] - YYYY-MM-DD` section. `release.yml`'s `verify` job runs `.github/scripts/verify-changelog-entry.sh`, which fails the release if the section is missing — cut it *before* tagging. A breaking change needs a major version and the `/vN` module path in `go.mod`.
 
@@ -121,7 +121,6 @@ The module itself is additionally protected by `go.sum`: the module proxy's chec
    - `validate-test` / `validate-quality` — the same reusable gates `ci.yml` uses, re-run at the tagged commit, including the **97%** coverage gate.
    - `api-compat` — **blocking**: an incompatible exported-API change since the highest stable tag below this one fails unless the tag bumps the major version.
    - `trivy` — filesystem CVE scan (CRITICAL/HIGH/UNKNOWN fixed vulnerabilities fail the release; `tools/` skipped) and the CycloneDX SBOM.
-   - `build-image` / `smoke` — the org ruleset's no-op placeholders.
    - `build-source-archive` — the tag's tree without `tools/`, the tree the module proxy serves, and its `.sha256`.
    - `publish` — the GitHub Release: notes from the CHANGELOG section, `checksums.txt` over the archive and SBOM, Cosign keyless `sign-blob` verified before anything is published.
 

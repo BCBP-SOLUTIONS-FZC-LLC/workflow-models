@@ -6,16 +6,15 @@
 # verification) and a release back (GitHub Release) — scoped to a library:
 #
 #   verify ──┬─► validate-test ──────┬──► trivy ─────────────────┐
-#            ├─► build-image* ───────┘    smoke* ────────────────┤
-#            ├─► validate-quality ──────► build-source-archive ──┤──► publish
+#            ├─► validate-quality ───┴──► build-source-archive ──┤──► publish
 #            └─► api-compat ─────────────────────────────────────┘
 #
-# (trivy and smoke need validate-test + build-image, exactly as in ci.yml;
-# build-source-archive needs both validation gates, as platform-pgcommon's
-# binaries job does; publish needs everything.) * no-op placeholders, as in
-# ci.yml: there is no image. platform-pgcommon's "Cross-language
-# compatibility" and "Push image → GHCR" have no counterpart in a library
-# without a CLI or image.
+# (trivy needs validate-test; build-source-archive needs both validation
+# gates, as platform-pgcommon's binaries job does; publish needs everything.)
+# No image or runtime exists, so the release has no image build, smoke test,
+# "Push image → GHCR" or "Cross-language compatibility" job. ci.yml keeps two
+# no-op placeholders only because the org ruleset requires those check names
+# on main; tags are not subject to branch protection, so none are needed here.
 #
 # verify: the tag points at the checked-out HEAD, is on origin/main, and its
 # major version matches the module path's /vN suffix; a workflow_dispatch was
@@ -134,31 +133,11 @@ jobs:
       - name: No incompatible API change unless the major version bumps
         run: make api-compat API_NEW_VERSION="${RELEASE_TAG}"
 
-  # ── same as ci.yml: no-op placeholder (no Dockerfile / image) ────────────
-  build-image:
-    name: Build image (cache)
-    runs-on: ubuntu-latest
-    needs: verify
-    timeout-minutes: 2
-    steps:
-      - name: No-op placeholder
-        run: echo "workflow-models has no Dockerfile/service image — placeholder matching ci.yml and platform-pgcommon's release graph."
-
-  # ── same as ci.yml: gates on validate-test + build-image ─────────────────
-  smoke:
-    name: Smoke tests
-    runs-on: ubuntu-latest
-    needs: [verify, validate-test, build-image]
-    timeout-minutes: 2
-    steps:
-      - name: No-op placeholder
-        run: echo "workflow-models is a library with no runtime to smoke-test — placeholder matching ci.yml and platform-pgcommon's release graph."
-
-  # ── gates on validate-test + build-image: dependency CVE scan + SBOM ─────
+  # ── gates on validate-test: dependency CVE scan + SBOM ───────────────────
   trivy:
     name: Trivy CVE scan
     runs-on: ubuntu-latest
-    needs: [verify, validate-test, build-image]
+    needs: [verify, validate-test]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -255,7 +234,7 @@ jobs:
   publish:
     name: GitHub Release
     runs-on: ubuntu-latest
-    needs: [verify, validate-test, validate-quality, api-compat, trivy, smoke, build-source-archive]
+    needs: [verify, validate-test, validate-quality, api-compat, trivy, build-source-archive]
     timeout-minutes: 10
     permissions:
       contents: write

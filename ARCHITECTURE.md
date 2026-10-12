@@ -2,7 +2,7 @@
 
 This document describes the internal structure, dependency rules, and the produce/consume data flows of `workflow-models`.
 
-`workflow-models` is a **private Go shared library** (`github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, Go 1.26.9) — never deployed, consumed by git tag through the Go module proxy — refining the compiled-plan contract between the Workflow subsystem's two services (LLD rev 2.23, `docs/lld/workflow_models_lib.md`, kept content-identical to the design repo's published copy). It carries every type that crosses the boundary between `workflow-definition-service` (producer: the BPMN compiler writes every field) and the Execution Service (consumer: the workflow function reads every field), the discriminators both need, and the few pure functions both must compute identically.
+`workflow-models` is a **private Go shared library** (`github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, Go 1.26.9) — never deployed, consumed by git tag through the Go module proxy — refining the compiled-plan contract between the Workflow subsystem's two services (LLD rev 2.25, `docs/lld/workflow_models_lib.md`, kept content-identical to the design repo's published copy). It carries every type that crosses the boundary between `workflow-definition-service` (producer: the BPMN compiler writes every field) and the Execution Service (consumer: the workflow function reads every field), the discriminators both need, and the few pure functions both must compute identically.
 
 The module is **passive**: two packages of JSON-tagged structs and pure functions, plus a test-data package. It performs no I/O, holds no state and no secrets, opens no connection and has no runtime, no binary and no image. Its root `go.mod` has **no requirements**.
 
@@ -330,7 +330,7 @@ There is no container image, binary or Helm chart: the module is published by it
 
 ### CI pipeline
 
-Every push and pull request to `main`, `master` or `develop` runs `ci.yml`. The seven required checks come from an org-wide ruleset; `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are documented no-op placeholders — there is no Dockerfile, image or runtime (LLD §10).
+Every push and pull request to `main`, `master` or `develop` runs `ci.yml`. Six checks are required on `main` by the org-wide ruleset (id 17391267). Two of them, `Build image (cache)` and `Smoke tests`, are no-op jobs kept only so the ruleset resolves — there is no Dockerfile, image or runtime; nothing depends on them, and they go once org admins exempt this repo. The release pipeline has none (LLD §10–§11).
 
 > Source: [`docs/architecture/mermaid/ci-pipeline.mmd`](docs/architecture/mermaid/ci-pipeline.mmd)
 
@@ -338,18 +338,16 @@ Every push and pull request to `main`, `master` or `develop` runs `ci.yml`. The 
 graph LR
     changes["Detect changes<br/>docs-only? draft PR?"]
     vt["Validate / Test / test<br/>race + coverage ≥ 97% · arch-lint · build"]
-    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · govulncheck"]
+    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · diagram sync · govulncheck"]
     api["API compatibility<br/>apidiff — informational"]
-    bi["Build image (cache)<br/>placeholder"]
-    ld["Lint Dockerfile<br/>placeholder"]
-    smoke["Smoke tests<br/>placeholder"]
     trivy["Trivy CVE scan<br/>fs scan · SARIF · SBOM (tools/ skipped)"]
+    bi["Build image (cache)<br/>no-op — org ruleset only"]
+    smoke["Smoke tests<br/>no-op — org ruleset only"]
     prs["PR summary<br/>pull requests only"]
 
-    changes --> vt & vq & api & bi & ld
-    vt --> smoke & trivy
-    bi --> smoke & trivy
-    vt & vq & api & bi & ld & smoke & trivy --> prs
+    changes --> vt & vq & api & bi & smoke
+    vt --> trivy
+    vt & vq & api & trivy & bi & smoke --> prs
 ```
 
 ### Release pipeline
@@ -364,17 +362,14 @@ graph LR
     vt["Validate / Test"]
     vq["Validate / Quality"]
     api["API compatibility<br/>BLOCKING unless major bump"]
-    bi["Build image (cache)<br/>placeholder"]
-    smoke["Smoke tests<br/>placeholder"]
     trivy["Trivy CVE scan<br/>fails on CRITICAL/HIGH/UNKNOWN · SBOM"]
     src["Build source archive<br/>git archive without tools/ + .sha256"]
     pub["GitHub Release<br/>notes · checksums.txt · Cosign sign-blob + verify"]
 
-    verify --> vt & vq & api & bi
-    vt --> trivy & smoke
-    bi --> trivy & smoke
+    verify --> vt & vq & api
+    vt --> trivy
     vt & vq --> src
-    verify & vt & vq & api & trivy & smoke & src --> pub
+    verify & vt & vq & api & trivy & src --> pub
 ```
 
 ### Versioning safety
@@ -475,6 +470,8 @@ Judgment calls made while bringing the module to `v2.0.0`, where the LLD was sil
 5. **Coverage gated at 97%,** `platform-pgcommon`'s level, once tests for errors raised deep inside branches and paths took coverage from 92.4% to 98.4% (Appendix A #16).
 6. **`platform-models` dropped.** IAM never built it; the naming referral is closed and the module keeps its name (LLD rev 2.21).
 7. **`ExternalWaits(nil)` returns nil,** matching `ExpandCalls(nil)`'s error instead of panicking — found by probing every exported function with nil input (LLD rev 2.23).
+8. **CI keeps only the no-op jobs the org ruleset requires.** The ruleset on `main` (id 17391267) requires `Build image (cache)` and `Smoke tests`, which stay as no-ops nothing depends on; `Lint Dockerfile` was never required and is gone, and `release.yml` has no placeholders because tags are not branch-protected (Appendix A #17).
+9. **Diagrams kept in sync by a check.** `iam-org-membership` syncs its embedded diagrams by hand; here `make docs-check` (from `platform-pgcommon`) fails CI on any difference, and `docs.yml` covers documentation-only changes (Appendix A #18). Writing them also showed that Mermaid reserves `call` as a word — node IDs avoid Mermaid keywords.
 
 ---
 

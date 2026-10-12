@@ -2,7 +2,7 @@
 # fmt · tidy · vet · lint (golangci-lint) · CI-script tests · diagram sync ·
 # vuln-check ·
 # supply-chain checks (SHA-pinned actions). Called by ci.yml and release.yml.
-# Must pass before release; does NOT gate trivy or smoke (those only need
+# Must pass before release; does NOT gate trivy (it only needs
 # validate-test.yml, which also runs arch-lint). Same structure as
 # platform-pgcommon's. Job name must stay "quality" — combined
 # with the caller job's "Validate / Quality" name it produces the required

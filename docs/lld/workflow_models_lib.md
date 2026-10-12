@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.25 | 2026-10-12 | **No-op CI jobs reduced to what the org ruleset requires** (§10.2, §10.6, §11.2, §13). The ruleset on `main` (id 17391267) requires six checks, not seven: `Lint Dockerfile` was never required and is removed from `ci.yml`. `release.yml` drops its `Build image (cache)` and `Smoke tests` placeholders, since tags are not subject to branch protection. `ci.yml` keeps those two as no-ops, depending only on `changes`; Trivy now needs only `validate-test` (Appendix A #17). Documents aligned with the repository's current state: §1.2 and §13 record the merge path through PR #5 and the revisions the design repo's copy lacks; Appendix A gains #17–#18; `README.md`, `ARCHITECTURE.md` and `.claude/CLAUDE.md` were checked claim by claim against the code, Makefile, workflows and tags. No type, wire or API change. |
 | 2.24 | 2026-10-12 | **Architecture document and diagram set** (§5.7). `ARCHITECTURE.md` follows the platform services' architecture-document structure, with nine diagrams sourced from `docs/architecture/mermaid/` and kept identical by `make docs-check` (new `docs-mermaid-sync.sh`, run by `Validate / Quality` and the new `docs.yml`). It and the README had said the two packages have no edge; `pkg/dsl` imports `pkg/enums`, as `.go-arch-lint.yml` permits. §5.7 named Definition's task-limit code `BPMN_TASK_LIMIT_EXCEEDED`; it is `TASK_LIMIT_EXCEEDED`. No type or wire change. |
 | 2.23 | 2026-10-12 | **Fuzzing, examples and a nil-safe `ExternalWaits`** (§3, §5.3, §9.2). `ExternalWaits(nil)` returns nil, as `ExpandCalls(nil)` returns an error, instead of panicking. New `FuzzExpandCalls` pins that arbitrary input never panics, a successful expansion leaves no `CallPlan` step and the input is never modified; new godoc examples for `ExpandCalls` and `ExternalWaits`. No type or wire change. |
 | 2.22 | 2026-10-12 | **Document aligned with the code** (§4.1, §5.3). A field-by-field check of every exported type against the code found two omissions, both in the document: §4.1's table now lists `SchemaVersion` (`schema_version`) and names `CurrentSchemaVersion`, and §5.3 specifies `ExternalWait`'s fields and the order `ExternalWaits` returns them in. No type, wire or API change. |
@@ -87,7 +88,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** `v2.0.0` is prepared at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` and not yet tagged; the latest tag is `v2.0.0-rc.1`. `workflow-definition-service` pins `v1.2.0` at the pre-`/v2` path and references the module's types directly (§8.1). The Execution Service does not import the module yet; it takes `v2.0.0` from its first use (§8.2). Moving Definition to `/v2` is §8.3.
+**Status.** `v2.0.0` is prepared at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` and not yet tagged; the latest tag is `v2.0.0-rc.1`. The work is on `develop`, where CI is green; PR #5 (`develop` → `main`) is a draft — marking it ready, merging it and tagging `v2.0.0` on `main` releases it (§11.2). `workflow-definition-service` pins `v1.2.0` at the pre-`/v2` path and references the module's types directly (§8.1). The Execution Service does not import the module yet; it takes `v2.0.0` from its first use (§8.2). Moving Definition to `/v2` is §8.3.
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -675,13 +676,13 @@ Also under `.github/`: `CODEOWNERS` (every path, `.github/workflows/` and `pkg/`
 ### 10.2 Pipeline and required checks
 
 ```text
-changes ──┬─► validate-test ──────┬──► trivy ─────┐
-          ├─► build-image* ───────┘    smoke* ────┤──► pr-summary (pull requests only)
+changes ──┬─► validate-test ──────► trivy ────────┐
           ├─► validate-quality ───────────────────┤
-          ├─► lint-dockerfile* ───────────────────┤
-          └─► api-compat (informational) ─────────┘
+          ├─► api-compat (informational) ─────────┤──► pr-summary (pull requests only)
+          ├─► build-image* ───────────────────────┤
+          └─► smoke* ─────────────────────────────┘
 
-* no-op placeholders: no Dockerfile, image or runtime exists
+* no-op placeholders, required by the org ruleset only; nothing depends on them
 ```
 
 | Job (id) | Check name | Needs | Gate |
@@ -690,13 +691,12 @@ changes ──┬─► validate-test ──────┬──► trivy ─�
 | `validate-test` | **Validate / Test / test** (required) | `changes` | §10.5 |
 | `validate-quality` | **Validate / Quality / quality** (required) | `changes` | §10.4 |
 | `api-compat` | API compatibility | `changes` | Informational, §10.6 |
-| `build-image` | **Build image (cache)** (required) | `changes` | Placeholder, §10.6 |
-| `lint-dockerfile` | **Lint Dockerfile** (required) | `changes` | Placeholder, §10.6 |
-| `smoke` | **Smoke tests** (required) | `changes`, `validate-test`, `build-image` | Placeholder, §10.6 |
-| `trivy` | **Trivy CVE scan** (required) | `changes`, `validate-test`, `build-image` | §10.6 |
+| `trivy` | **Trivy CVE scan** (required) | `changes`, `validate-test` | §10.6 |
+| `build-image` | **Build image (cache)** (required) | `changes` | No-op placeholder, §10.6 |
+| `smoke` | **Smoke tests** (required) | `changes` | No-op placeholder, §10.6 |
 | `pr-summary` | **PR summary** (required) | every job above | §10.7 |
 
-The seven required checks are set by an org-wide branch-protection ruleset. `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` exist only so that ruleset resolves; an exemption for Dockerfile-less repositories is requested from the org admins (§13).
+The six required checks are set by the org-wide ruleset `BCBP-SOLUTIONS-FZC-LLC` (id 17391267) on `main`. `Build image (cache)` and `Smoke tests` exist only so that ruleset resolves: a required check that never reports leaves every pull request waiting, so they stay until org admins exempt this repository (§13). `Lint Dockerfile` is not required by the ruleset and was removed (rev 2.25).
 
 Concurrency: on a pull request a newer push cancels the older run; on a branch every push gets its own group, keyed by the commit, so a cancelled code commit followed by a docs-only one is never left unvalidated. Workflow permissions default to `contents: read`; a job widens them only where it must (`trivy`: `security-events: write`; `pr-summary`: `pull-requests: write`).
 
@@ -742,7 +742,7 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 
 - **Trivy CVE scan** (`trivy`, 15 min, after `validate-test`). A filesystem scan of the repository, `tools/` skipped (§3.1): a table scan failing on CRITICAL, HIGH or UNKNOWN fixed vulnerabilities, a SARIF scan uploaded to the GitHub Security tab, and a CycloneDX SBOM uploaded as an artifact for 90 days. trivy-action caches its own database.
 - **API compatibility** (`api-compat`, 10 min). `make api-compat` runs `api-compat.sh`: apidiff of every package under `pkg/` against the highest stable tag, comparing across a module-path change (`…/workflow-models` → `…/v2`). Informational in CI — it warns, never fails, because the next version is decided at release time, where the same check blocks (§11.2).
-- **Build image (cache)**, **Lint Dockerfile**, **Smoke tests**: one-step no-op jobs explaining that the repository has no Dockerfile, image or runtime. `smoke` needs `validate-test` and `build-image` and `trivy` needs them too, so the job graph has `platform-pgcommon`'s shape.
+- **Build image (cache)**, **Smoke tests**: one-step no-op jobs explaining that the repository has no Dockerfile, image or runtime, kept only for the org ruleset. They need only `changes`, and no real job depends on them: Trivy scans the repository after `validate-test`.
 
 ### 10.7 PR summary
 
@@ -794,8 +794,7 @@ Residual build-list items not already covered by §6–§9 above:
 
 ```text
 verify ──┬─► validate-test ──────┬──► trivy ─────────────────┐
-         ├─► build-image* ───────┘    smoke* ────────────────┤
-         ├─► validate-quality ──────► build-source-archive ──┤──► publish
+         ├─► validate-quality ───┴──► build-source-archive ──┤──► publish
          └─► api-compat ─────────────────────────────────────┘
 ```
 
@@ -804,7 +803,6 @@ verify ──┬─► validate-test ──────┬──► trivy ──
 | `verify` — Verify tag + CHANGELOG | `verify-release-tag.sh`: a dispatch was started from `main` or from the tag itself (GitHub runs the dispatching ref's workflows); HEAD is the tag's commit; the commit is on `origin/main`; the tag's major matches the module path's `/vN`. `verify-changelog-entry.sh`: `CHANGELOG.md` has the version's section. |
 | `validate-test`, `validate-quality` | §10.5 and §10.4 at the tag. |
 | `api-compat` | `make api-compat API_NEW_VERSION=<tag>`: **blocking** — an incompatible exported-API change since the highest stable tag below this one fails unless the tag bumps the major version. |
-| `build-image`, `smoke` | Placeholders, as in CI. |
 | `trivy` | Filesystem scan, `tools/` skipped: CRITICAL, HIGH or UNKNOWN fixed vulnerabilities fail the release; SARIF to the Security tab; CycloneDX SBOM artifact. |
 | `build-source-archive` | After both validate gates: `git archive` of the tag without `tools/` — the tree the module proxy serves — and its `.sha256`. |
 | `publish` — GitHub Release | After every job: release notes from the CHANGELOG section; `checksums.txt` over the archive and the SBOM; Cosign keyless `sign-blob` of `checksums.txt` and verification of the bundle against the signer identity before anything is published; the GitHub Release with the archive, SBOM, `checksums.txt` and `checksums.txt.sigstore.json`. Only this job has `contents: write` and `id-token: write`. |
@@ -845,13 +843,13 @@ sha256sum -c checksums.txt
 | This module's own event `.v2` dual-publish window | Execution team | **N/A** — moot: `pkg/events` was retired (rev 2.4, §4.7) before this was ever needed; Execution's own outbound catalogue's 30-day precedent (`execution_service.md` §6.8) remains the number to carry over if an event is ever added back (§7.2) |
 | `CompiledPlan.TaskQueue` tier-based routing logic | Definition Service | Documented intent only, zero compiler logic exists (§4.2) |
 | `DepartmentDef.IAMDepartmentID` never populated | Definition Service | Hard cross-repo blocker — Execution's `workflow_task.department_id uuid NOT NULL` can't be populated until Definition reads a real IAM department UUID from a BPMN lane's `extensionElements` (§4.2) |
-| Tag `v2.0.0` | Workflow team | Prepared: `CHANGELOG.md` has the `[2.0.0]` section and the release gates pass locally; tag on `main` once merged (§11.2). Latest tag `v2.0.0-rc.1`. |
+| Merge and tag `v2.0.0` | Workflow team | Prepared: `CHANGELOG.md` has the `[2.0.0]` section; CI is green on `develop`. PR #5 (`develop` → `main`) is a draft — mark it ready (its required checks then run in full), merge, tag `v2.0.0` on `main` (§11.2). Latest tag `v2.0.0-rc.1`. |
 | Definition on `/v2` with a stage budget everywhere | Definition Service | Open — §8.3: publish and module-contract paths pass `0` today. |
 | Execution imports the module | Execution Service | Open — the service does not import it yet (§8.2). |
-| Branch protection on `develop` | Org admins | Open — `main` requires pull requests, linear history and the seven checks; `develop` has no rules, so CI there is advisory. |
-| Dockerfile-less repository exemption | Org admins | Requested — would retire the three placeholder jobs (§10.6). |
+| Branch protection on `develop` | Org admins | Open — `main` requires pull requests, linear history and the six checks; `develop` has no rules, so CI there is advisory. |
+| Dockerfile-less repository exemption | Org admins | Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
 | Dependabot | Workflow team | Off by decision (`dependabot.yml.disabled`, as in `platform-pgcommon` and `iam-org-membership`); enabling it needs `/` and `/tools` gomod entries plus `github-actions`. |
-| Published copy of this document | Workflow team | Sync rev 2.20 to the design repo's copy. |
+| Published copy of this document | Workflow team | Sync revs 2.20–2.25 to the design repo's copy. |
 
 ---
 
@@ -875,6 +873,8 @@ sha256sum -c checksums.txt
 | 14 | The BPMN allowlist is a function returning a copy | An exported slice variable let any importer change the list every other caller in the process read (§5.6). |
 | 15 | No `skip-ci` label | A skipped required check counts as passing, so a label on a ready pull request allowed a merge no job had tested. Drafts still skip: GitHub refuses to merge one (§10.3). |
 | 16 | Coverage gated at 97% | The same level as `platform-pgcommon`; the library's executable code is small and pure, and every error path is reachable from a test (§9.5). |
+| 17 | CI keeps only the no-op jobs the org ruleset requires | `Build image (cache)` and `Smoke tests` stay in `ci.yml` because the ruleset on `main` (id 17391267) requires them and a required check that never reports blocks every pull request; nothing depends on them. `Lint Dockerfile` (not required) and every placeholder in `release.yml` (tags are not branch-protected) are gone (§10.2, §10.6). |
+| 18 | Architecture diagrams are kept in sync by a check, not by hand | `iam-org-membership` keeps its embedded diagrams in sync by hand; here `make docs-check` (`platform-pgcommon`'s `docs-mermaid-sync.sh`) fails CI when an `ARCHITECTURE.md` block and its `.mmd` source differ, and `docs.yml` runs it on documentation-only changes (§10.4). |
 
 ## Appendix B — Section Map (rev 2.19 → rev 2.20)
 

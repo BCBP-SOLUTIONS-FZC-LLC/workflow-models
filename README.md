@@ -4,7 +4,8 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
-**Design:** LLD rev 2.24 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it. `v2.0.0` is prepared (CHANGELOG `[2.0.0]`); the latest tag is `v2.0.0-rc.1`.
+**Design:** LLD rev 2.25 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
+**Status:** `v2.0.0` is prepared (CHANGELOG `[2.0.0]`) and green on `develop`, not yet tagged — the latest tag is `v2.0.0-rc.1`; PR #5 (`develop` → `main`) is a draft. Definition is on `v1.2.0`; the Execution Service does not import the module yet (LLD §13).
 
 ---
 
@@ -499,14 +500,14 @@ git push origin vX.Y.Z
 
 Six workflow files:
 
-- **`ci.yml`** — orchestrator, on pushes and pull requests to `main`, `master` and `develop`. A `changes` job skips the expensive jobs for documentation-only changes and draft pull requests (there is no `skip-ci` label: a skipped required check counts as passing), then runs `validate-test.yml` and `validate-quality.yml` in parallel with API compatibility (apidiff, informational), a Trivy filesystem scan + SBOM, the three no-op placeholders (`Build image (cache)`, `Lint Dockerfile`, `Smoke tests` — no Dockerfile or runtime exists) and the PR summary.
+- **`ci.yml`** — orchestrator, on pushes and pull requests to `main`, `master` and `develop`. A `changes` job skips the expensive jobs for documentation-only changes and draft pull requests (there is no `skip-ci` label: a skipped required check counts as passing), then runs `validate-test.yml` and `validate-quality.yml` in parallel with API compatibility (apidiff, informational), a Trivy filesystem scan + SBOM (after `validate-test`), two no-op jobs required by the org ruleset (`Build image (cache)`, `Smoke tests` — no Dockerfile or runtime exists; nothing depends on them) and the PR summary.
 - **`validate-test.yml`** (reusable) — `make test-ci` (`-race`, coverage) → coverage gate (**97%**) → coverage artifact → arch-lint → `make build`.
 - **`validate-quality.yml`** (reusable) — module download and verify (root + `tools/`) → HTML-escaped-operator check → actions pinned to commit SHAs → format → tidy → vet → lint (doc comments enforced) → CI-script tests → architecture diagram sync → govulncheck.
 - **`changelog-check.yml`** — fails a pull request touching `pkg/**`, `go.mod` or `go.sum` without a `CHANGELOG.md` update.
 - **`docs.yml`** — architecture diagram sync on documentation-only changes, which `ci.yml` skips.
 - **`release.yml`** — tag-triggered: verify → re-validate → blocking API compatibility → Trivy → source archive → Cosign-signed GitHub Release.
 
-The seven required checks (`Build image (cache)`, `Lint Dockerfile`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from an org-wide branch-protection ruleset. Details: LLD §10–§11.
+The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from the org-wide ruleset (id 17391267); the two no-ops go once org admins exempt this repo. Details: LLD §10–§11.
 
 ---
 

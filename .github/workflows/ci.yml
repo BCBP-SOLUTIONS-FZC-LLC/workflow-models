@@ -3,14 +3,15 @@
 # Same structure as platform-pgcommon's ci.yml, scoped to a library that
 # builds no image. Parallel flow (every job below needs `changes`):
 #
-#   changes ──┬─► validate-test ──────┬──► trivy ─────┐
-#             ├─► build-image* ───────┘    smoke* ────┤──► pr-summary (PR events only)
+#   changes ──┬─► validate-test ──────► trivy ────────┐
 #             ├─► validate-quality ───────────────────┤
-#             ├─► lint-dockerfile* ───────────────────┤
-#             └─► api-compat (informational) ─────────┘
+#             ├─► api-compat (informational) ─────────┤──► pr-summary (PR events only)
+#             ├─► build-image* ───────────────────────┤
+#             └─► smoke* ─────────────────────────────┘
 #
-#   * no-op placeholders (see below). trivy and smoke need validate-test and
-#     build-image, exactly as in platform-pgcommon's ci.yml.
+#   * no-op placeholders, kept only because the org ruleset requires them
+#     (see below). Nothing depends on them: there is no image to build, scan
+#     or smoke-test, so trivy scans the repository after validate-test.
 #
 # `changes` decides whether the expensive jobs run (detect-changes.sh):
 #   - a documentation-only change (any *.md) skips them;
@@ -26,11 +27,13 @@
 # validate-* workflows take `skip` as an input and skip their inner job
 # themselves, so the required check "Validate / Test / test" still reports.
 #
-# "Build image (cache)", "Lint Dockerfile" and "Smoke tests" are no-op
-# placeholders: this repo is a pure Go types library with no Dockerfile, no
-# deployable image and no runtime to smoke-test. They exist so the org
-# branch-protection ruleset resolves; request an exemption for Dockerfile-less
-# repos from org admins when possible.
+# "Build image (cache)" and "Smoke tests" are no-op placeholders: this repo
+# is a pure Go types library with no Dockerfile, no deployable image and no
+# runtime to smoke-test. They exist only because the org-wide ruleset
+# (BCBP-SOLUTIONS-FZC-LLC, id 17391267) requires those two check names on
+# main — removing them would leave every PR waiting on checks that never
+# report. Remove both once org admins exempt this repo. "Lint Dockerfile" is
+# not required by the ruleset and has been removed.
 #
 # Secrets: the reusable validate-* workflows receive only CI_REPO_READ_TOKEN
 # (checkout of a private repo; github.token is the fallback), passed
@@ -156,10 +159,7 @@ jobs:
       - name: API changes since the last release (apidiff)
         run: make api-compat
 
-  # ── runs in parallel with validate-test + validate-quality ───────────────
-  # Placeholder: no Dockerfile exists in this repo. See header comment. Wired
-  # where platform-pgcommon's image build sits (needs `changes`, gates trivy
-  # and smoke), so the two pipelines have the same shape.
+  # ── required-check placeholder (org ruleset) — see the header ─────────────
   build-image:
     name: Build image (cache)
     runs-on: ubuntu-latest
@@ -170,37 +170,22 @@ jobs:
       - name: No-op placeholder
         run: echo "workflow-models has no Dockerfile/service image — placeholder to satisfy the org branch-protection ruleset. Request a Dockerfile-less-repo exemption when possible."
 
-  # Placeholder: no Dockerfile exists in this repo. See header comment.
-  # (platform-pgcommon lints its Dockerfile as the first steps of its image
-  # build; the org ruleset's "Lint Dockerfile" check is kept as its own job.)
-  lint-dockerfile:
-    name: Lint Dockerfile
+  # ── required-check placeholder (org ruleset) — see the header ─────────────
+  smoke:
+    name: Smoke tests
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.run == 'true'
     timeout-minutes: 2
     steps:
       - name: No-op placeholder
-        run: echo "workflow-models has no Dockerfile — placeholder to satisfy the org branch-protection ruleset. Request a Dockerfile-less-repo exemption when possible."
-
-  # ── gates on validate-test + build-image, runs in parallel with trivy ────
-  # Placeholder: no genuine runtime/service surface exists in this repo to
-  # smoke-test — it is a library consumed by the services, not a standalone deployable.
-  smoke:
-    name: Smoke tests
-    runs-on: ubuntu-latest
-    needs: [changes, validate-test, build-image]
-    if: needs.changes.outputs.run == 'true'
-    timeout-minutes: 2
-    steps:
-      - name: No-op placeholder
         run: echo "workflow-models is a library with no runtime to smoke-test — placeholder to satisfy the org branch-protection ruleset. Request a Dockerfile-less-repo exemption when possible."
 
-  # ── gates on validate-test + build-image, runs in parallel with smoke ────
+  # ── gates on validate-test: dependency CVE scan + SBOM ───────────────────
   trivy:
     name: Trivy CVE scan
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, build-image]
+    needs: [changes, validate-test]
     if: needs.changes.outputs.run == 'true'
     timeout-minutes: 15
     permissions:
@@ -282,7 +267,7 @@ jobs:
   pr-summary:
     name: PR summary
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image, lint-dockerfile, smoke]
+    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image, smoke]
     if: always() && github.event_name == 'pull_request'
     timeout-minutes: 5
     permissions:

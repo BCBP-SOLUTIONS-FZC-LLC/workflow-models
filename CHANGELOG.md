@@ -22,6 +22,7 @@ A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-m
 
 - CI follows platform-pgcommon's structure: a `changes` job that skips documentation-only changes and draft pull requests and re-runs when a draft is marked ready; the validate workflows take a `skip` input. There is no `skip-ci` label: a skipped required check counts as passing, so a label would let a ready pull request merge with no test run.
 - CI runs on pushes and pull requests to `develop` as well as `main` (and `master`).
+- CI runs only the no-op jobs the org ruleset requires: `Lint Dockerfile` (never required) is removed, `release.yml` has no placeholder jobs (tags are not branch-protected), and Trivy depends only on `validate-test` instead of a placeholder image build.
 - `Validate / Test` gates total statement coverage at 97% (`make test-ci` writes `coverage.out`; the PR summary shows the percentage) and runs arch-lint (go-arch-lint v1.19.0). New tests cover `ExpandCalls` errors raised inside branches, sub-workflows, boundary paths and called modules, a nil plan entry and the stage budget, and `ExternalWaits` through parallel and exclusive branches (coverage 92.4% → 98.4%).
 - `ErrNoStageBudget`.
 - `FuzzExpandCalls` (arbitrary input never panics, a successful expansion leaves no `CallPlan` step, the input is never modified) and godoc examples for `ExpandCalls` and `ExternalWaits`.
@@ -51,7 +52,7 @@ A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-m
 - **Definition passes `0` to `ExpandCalls`** on its publish (`version_publish.go`) and module-contract (`module_contract.go`) paths, and is on `v1.2.0` at the pre-`/v2` path. Moving to `v2.0.0` it must pass a positive budget — through a port or configuration, since its `.go-arch-lint.yml` keeps `core/service` from importing `bpmn_compiler/validator` (LLD §8.3).
 - **The Execution Service does not import the module yet**; it takes `v2.0.0` from its first use.
 - **`develop` has no branch protection** — CI runs there but is advisory until org admins add the rules `main` has.
-- **Placeholder required checks** — `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are no-ops until org admins grant a Dockerfile-less-repository exemption.
+- **Two no-op required checks** — `ci.yml` keeps `Build image (cache)` and `Smoke tests` because the org ruleset (id 17391267) requires them on `main`; they go once org admins grant a Dockerfile-less-repository exemption.
 - **Dependabot stays off** by team decision (`dependabot.yml.disabled`); dependency and action bumps are manual.
 - **The design repo's published copy of the LLD** needs revs 2.20–2.24.
 

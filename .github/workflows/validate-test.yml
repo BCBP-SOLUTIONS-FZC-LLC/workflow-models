@@ -1,7 +1,7 @@
 # Reusable workflow — test gate.
 # Race detector + coverage over every package under pkg/ + architecture lint
-# + the build (compile-check). Called by ci.yml and release.yml. Gates trivy,
-# smoke and the release. Same structure as platform-pgcommon's.
+# + the build (compile-check). Called by ci.yml and release.yml. Gates trivy
+# and the release. Same structure as platform-pgcommon's.
 # Job name must stay "test" — combined with the caller job's
 # "Validate / Test" name it produces the required branch-protection check
 # "Validate / Test / test".
@@ -79,7 +79,7 @@ jobs:
 
       # Mandatory blocking gate: one pass over every package with -race AND
       # coverage (make test-ci writes coverage.out). Any data race blocks all
-      # downstream jobs (trivy, smoke, release). Do NOT remove -race or skip
+      # downstream jobs (trivy, release). Do NOT remove -race or skip
       # this step.
       - name: Tests — pkg/... (race + coverage)
         run: make test-ci
