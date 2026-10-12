@@ -1,7 +1,10 @@
-# Reusable workflow — test gate (race detector unit tests and the build).
-# Called by ci.yml and release.yml. Job name must stay "test" — combined
-# with the caller job's "Validate / Test" name it produces the required
-# branch-protection check "Validate / Test / test".
+# Reusable workflow — test gate.
+# Race detector + coverage over every package under pkg/ + architecture lint
+# + the build (compile-check). Called by ci.yml and release.yml. Gates trivy,
+# smoke and the release. Same structure as platform-pgcommon's.
+# Job name must stay "test" — combined with the caller job's
+# "Validate / Test" name it produces the required branch-protection check
+# "Validate / Test / test".
 name: Validate / Test
 
 "on":
@@ -14,13 +17,23 @@ name: Validate / Test
         default: ''
       skip:
         description: >-
-          Skip the job (ci.yml: documentation-only change, draft PR or the
-          skip-ci label). Skipped here, not at the caller, so the required
+          Skip the job (ci.yml: documentation-only change or draft PR). Skipped here, not at the caller, so the required
           check "<workflow> / <job>" still reports (a skipped job counts as
           success for branch protection).
         type: boolean
         required: false
         default: false
+    secrets:
+      # The only secret this workflow reads (checkout of a private repo;
+      # github.token is the fallback). Callers pass it explicitly — no
+      # `secrets: inherit`, so PR test code never runs with other secrets
+      # in scope.
+      CI_REPO_READ_TOKEN:
+        required: false
+    outputs:
+      pct:
+        description: 'Total statement coverage percentage'
+        value: ${{ jobs.test.outputs.pct }}
 
 permissions:
   contents: read
@@ -34,12 +47,15 @@ jobs:
     if: ${{ !inputs.skip }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pct: ${{ steps.gate.outputs.pct }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -49,8 +65,49 @@ jobs:
             go.sum
             go.mod
 
-      - name: Test (race detector)
+      # No private-module credential: the module has no private
+      # (github.com/BCBP-SOLUTIONS-FZC-LLC/*) dependency, and a credential
+      # written to ~/.git-credentials here would be readable by the PR's test
+      # code below. If one is ever needed, re-add it SAFELY: declare the
+      # secret in on.workflow_call.secrets, pass it explicitly from the
+      # callers, scope it to this one step's `env:` (GOPRIVATE / GONOSUMDB +
+      # `git config --global url.<token URL>.insteadOf`), and remove the
+      # credential (`git config --global --unset-all url...insteadOf`, delete
+      # any credential file) in the same step, BEFORE any test or make target.
+      - name: Download modules
+        run: go mod download
+
+      # Mandatory blocking gate: one pass over every package with -race AND
+      # coverage (make test-ci writes coverage.out). Any data race blocks all
+      # downstream jobs (trivy, smoke, release). Do NOT remove -race or skip
+      # this step.
+      - name: Tests — pkg/... (race + coverage)
         run: make test-ci
+
+      # Asserts the total statement coverage meets the threshold in
+      # coverage-gate.sh. Do not lower it.
+      - name: Coverage threshold gate (≥ 97%)
+        id: gate
+        run: bash .github/scripts/coverage-gate.sh
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-report-${{ github.sha }}
+          path: coverage.out
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Enforces the package dependency rules in .go-arch-lint.yml.
+      - name: Cache go-arch-lint binary
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/go/bin/go-arch-lint
+          key: go-arch-lint-${{ runner.os }}-v1.19.0
+
+      - name: Architecture lint
+        run: bash .github/scripts/arch-lint.sh
 
       - name: Build (compile-check)
         run: make build

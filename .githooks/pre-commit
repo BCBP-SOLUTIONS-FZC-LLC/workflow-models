@@ -3,4 +3,5 @@ set -euo pipefail
 
 make tidy-check
 make fmt-check
+make vet
 make lint

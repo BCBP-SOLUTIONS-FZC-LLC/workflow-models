@@ -23,6 +23,8 @@ linters:
         - name: error-return
         - name: error-strings
         - name: error-naming
+        - name: exported
+        - name: package-comments
     errcheck:
       check-blank: false
 

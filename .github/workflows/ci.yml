@@ -4,7 +4,7 @@
 # builds no image. Parallel flow (every job below needs `changes`):
 #
 #   changes ──┬─► validate-test ──────┬──► trivy ─────┐
-#             ├─► build-image-cache* ─┘    smoke* ────┤──► pr-summary (PR events only)
+#             ├─► build-image* ───────┘    smoke* ────┤──► pr-summary (PR events only)
 #             ├─► validate-quality ───────────────────┤
 #             ├─► lint-dockerfile* ───────────────────┤
 #             └─► api-compat (informational) ─────────┘
@@ -14,8 +14,12 @@
 #
 # `changes` decides whether the expensive jobs run (detect-changes.sh):
 #   - a documentation-only change (any *.md) skips them;
-#   - a draft PR, or a PR labelled "skip-ci", skips them while iterating
-#     (never on push: github.event.pull_request.* exists only on PRs).
+#   - a draft PR skips them while iterating (never on push:
+#     github.event.pull_request.* exists only on PRs). GitHub refuses to
+#     merge a draft, so its skipped required checks cannot let untested code
+#     in. There is deliberately no "skip-ci" label: a skipped required check
+#     counts as passing, so a label on a ready PR would allow merging code no
+#     job had tested.
 # The workflow always runs and every job behind a required check is skipped
 # by `if:` instead of the workflow being filtered out by `paths-ignore`: a
 # workflow that never starts never reports its required checks. The reusable
@@ -28,19 +32,26 @@
 # branch-protection ruleset resolves; request an exemption for Dockerfile-less
 # repos from org admins when possible.
 #
+# Secrets: the reusable validate-* workflows receive only CI_REPO_READ_TOKEN
+# (checkout of a private repo; github.token is the fallback), passed
+# explicitly — no `secrets: inherit`, so PR test code never runs with other
+# secrets in scope. Same as platform-pgcommon.
+#
 # Third-party actions are pinned by commit SHA (`# vX.Y.Z`); keep the comment
 # in step when bumping (validate-quality fails on an unpinned action).
 name: CI
 
 "on":
+  # develop is the integration branch: every push and PR into it is checked,
+  # not only the develop → main PR.
   push:
-    branches: [main]
+    branches: [main, master, develop]
   pull_request:
-    branches: [main]
-    # The defaults (opened, synchronize, reopened) plus the events that open
-    # the draft / skip-ci gate: marking a draft ready and removing the
-    # skip-ci label must start the full pipeline without a new push.
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    branches: [main, master, develop]
+    # The defaults (opened, synchronize, reopened) plus ready_for_review, which
+    # opens the draft gate: marking a draft ready must start the full pipeline
+    # without a new push.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -59,7 +70,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
-  # ── docs-only detection + the draft / skip-ci gate ───────────────────────
+  # ── docs-only detection + the draft gate ─────────────────────────────────
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
@@ -73,6 +84,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
       - name: Detect docs-only change
         id: detect
@@ -81,21 +93,18 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/detect-changes.sh
 
-      # run = code changed AND (not a PR, or a ready PR without skip-ci).
-      - name: Draft / skip-ci gate
+      # run = code changed AND (not a PR, or a PR that is not a draft).
+      - name: Draft gate
         id: gate
         env:
           CODE: ${{ steps.detect.outputs.code }}
-          READY: >-
-            ${{ github.event_name != 'pull_request' ||
-                (github.event.pull_request.draft == false &&
-                 !contains(github.event.pull_request.labels.*.name, 'skip-ci')) }}
+          READY: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
         run: |
           run=false
           if [ "$CODE" = true ] && [ "$READY" = true ]; then run=true; fi
           echo "run=${run}" >> "$GITHUB_OUTPUT"
           if [ "$READY" != true ]; then
-            echo "Draft PR or skip-ci label — build/test jobs are skipped."
+            echo "Draft PR — build/test jobs are skipped until it is marked ready for review."
           fi
 
   # ── runs in parallel with validate-quality ───────────────────────────────
@@ -106,6 +115,9 @@ jobs:
     uses: ./.github/workflows/validate-test.yml
     with:
       skip: ${{ needs.changes.outputs.run != 'true' }}
+    # Only the secret the reusable workflow declares (no `secrets: inherit`).
+    secrets:
+      CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
 
   # ── runs in parallel with validate-test ──────────────────────────────────
   validate-quality:
@@ -114,6 +126,9 @@ jobs:
     uses: ./.github/workflows/validate-quality.yml
     with:
       skip: ${{ needs.changes.outputs.run != 'true' }}
+    # Only the secret the reusable workflow declares (no `secrets: inherit`).
+    secrets:
+      CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
 
   # ── informational: exported-API changes since the last release ──────────
   # Warns (never fails) on an incompatible change: the next version is
@@ -130,6 +145,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -144,7 +160,7 @@ jobs:
   # Placeholder: no Dockerfile exists in this repo. See header comment. Wired
   # where platform-pgcommon's image build sits (needs `changes`, gates trivy
   # and smoke), so the two pipelines have the same shape.
-  build-image-cache:
+  build-image:
     name: Build image (cache)
     runs-on: ubuntu-latest
     needs: changes
@@ -170,10 +186,10 @@ jobs:
   # ── gates on validate-test + build-image, runs in parallel with trivy ────
   # Placeholder: no genuine runtime/service surface exists in this repo to
   # smoke-test — it is a library consumed by the services, not a standalone deployable.
-  smoke-tests:
+  smoke:
     name: Smoke tests
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, build-image-cache]
+    needs: [changes, validate-test, build-image]
     if: needs.changes.outputs.run == 'true'
     timeout-minutes: 2
     steps:
@@ -184,7 +200,7 @@ jobs:
   trivy:
     name: Trivy CVE scan
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, build-image-cache]
+    needs: [changes, validate-test, build-image]
     if: needs.changes.outputs.run == 'true'
     timeout-minutes: 15
     permissions:
@@ -196,14 +212,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
-      - name: Cache Trivy DB
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/trivy-cache
-          key: trivy-db-${{ runner.os }}
-          restore-keys: |
-            trivy-db-${{ runner.os }}-
+      # Trivy DB cache: trivy-action caches its cache-dir itself (actions/cache,
+      # key cache-trivy-<YYYY-MM-DD>, restore-keys cache-trivy-), so there is
+      # no separate cache step: a second one saved the same directory twice.
 
       # No image to scan — filesystem scan of go.mod/go.sum.
       # Table format: human-readable in CI logs; fails on CRITICAL/HIGH/UNKNOWN.
@@ -212,6 +225,9 @@ jobs:
         with:
           scan-type: fs
           scan-ref: .
+          # tools/ is the linter's own module: never shipped, never in a
+          # consumer's module graph.
+          skip-dirs: tools
           format: table
           exit-code: '1'
           severity: CRITICAL,HIGH,UNKNOWN
@@ -225,6 +241,9 @@ jobs:
         with:
           scan-type: fs
           scan-ref: .
+          # tools/ is the linter's own module: never shipped, never in a
+          # consumer's module graph.
+          skip-dirs: tools
           format: sarif
           output: trivy-results.sarif
           exit-code: '0'
@@ -244,6 +263,9 @@ jobs:
         with:
           scan-type: fs
           scan-ref: .
+          # tools/ is the linter's own module: never shipped, never in a
+          # consumer's module graph.
+          skip-dirs: tools
           format: cyclonedx
           output: sbom.cyclonedx.json
           exit-code: '0'
@@ -260,7 +282,7 @@ jobs:
   pr-summary:
     name: PR summary
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image-cache, lint-dockerfile, smoke-tests]
+    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image, lint-dockerfile, smoke]
     if: always() && github.event_name == 'pull_request'
     timeout-minutes: 5
     permissions:
@@ -271,6 +293,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
       - name: Post or update summary comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0

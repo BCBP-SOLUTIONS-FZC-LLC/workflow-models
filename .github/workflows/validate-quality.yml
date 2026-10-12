@@ -1,7 +1,9 @@
 # Reusable workflow — quality gate.
-# fmt · tidy · vet · lint (golangci-lint) · arch-lint ·
-# CI-script tests · vuln-check · supply-chain checks (SHA-pinned actions).
-# Called by ci.yml and release.yml. Job name must stay "quality" — combined
+# fmt · tidy · vet · lint (golangci-lint) · CI-script tests · vuln-check ·
+# supply-chain checks (SHA-pinned actions). Called by ci.yml and release.yml.
+# Must pass before release; does NOT gate trivy or smoke (those only need
+# validate-test.yml, which also runs arch-lint). Same structure as
+# platform-pgcommon's. Job name must stay "quality" — combined
 # with the caller job's "Validate / Quality" name it produces the required
 # branch-protection check "Validate / Quality / quality".
 name: Validate / Quality
@@ -16,13 +18,19 @@ name: Validate / Quality
         default: ''
       skip:
         description: >-
-          Skip the job (ci.yml: documentation-only change, draft PR or the
-          skip-ci label). Skipped here, not at the caller, so the required
+          Skip the job (ci.yml: documentation-only change or draft PR). Skipped here, not at the caller, so the required
           check "<workflow> / <job>" still reports (a skipped job counts as
           success for branch protection).
         type: boolean
         required: false
         default: false
+    secrets:
+      # The only secret this workflow reads (checkout of a private repo;
+      # github.token is the fallback). Callers pass it explicitly — no
+      # `secrets: inherit`, so PR test code never runs with other secrets
+      # in scope.
+      CI_REPO_READ_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -42,6 +50,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -50,9 +59,15 @@ jobs:
           cache-dependency-path: |
             go.sum
             go.mod
+            tools/go.sum
 
+      # Two modules: the library (root) and tools/ (golangci-lint).
+      # No private-module credential (see validate-test.yml for why, and how
+      # to add one safely if a private dependency ever appears).
       - name: Download modules
-        run: go mod download
+        run: |
+          go mod download
+          (cd tools && go mod download)
 
       - name: Verify modules
         run: make mod-verify
@@ -103,16 +118,6 @@ jobs:
 
       - name: Lint
         run: make lint
-
-      # Enforces the package dependency rules in .go-arch-lint.yml.
-      - name: Cache go-arch-lint binary
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/go/bin/go-arch-lint
-          key: go-arch-lint-${{ runner.os }}-v1.15.0
-
-      - name: Architecture lint
-        run: make arch-lint
 
       # Regression tests for the CI scripts: detect-changes.sh's docs-only
       # decision (renames, moves, deletions, spaces, '::' paths) and its log

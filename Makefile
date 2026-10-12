@@ -2,14 +2,18 @@
 # CONFIG
 # -----------------------------
 GO            ?= go
+# golangci-lint lives in its own module (tools/go.mod), as in platform-pgcommon:
+# a `tool` line in the root go.mod would add its ~200 requirements to the
+# module graph of every service that imports this library.
+LINT          := $(GO) tool -modfile=$(CURDIR)/tools/go.mod golangci-lint
 BUILD_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 export BUILD_VERSION
 
-# Source packages measured for coverage (informational only — see cover-func note).
+# Source packages measured for coverage (test-ci, cover, cover-func).
 COVER_PKG_LIST := $(shell $(GO) list ./pkg/... | tr '\n' ',' | sed 's/,$$//')
 
-.PHONY: setup install-hooks help tidy tidy-check fmt fmt-check vet lint arch-lint ci-scripts-test api-compat test test-ci build ci \
+.PHONY: setup install-hooks help tidy tidy-check fmt fmt-check vet lint arch-lint ci-scripts-test api-compat test test-ci coverage-gate build ci \
         cover cover-func godoc mod-verify vuln-check clean
 
 # -----------------------------
@@ -18,6 +22,7 @@ COVER_PKG_LIST := $(shell $(GO) list ./pkg/... | tr '\n' ',' | sed 's/,$$//')
 
 setup: install-hooks
 	$(GO) mod download
+	cd tools && $(GO) mod download
 	@echo "Modules downloaded and git hooks installed (no .env needed: this module has no runtime config)"
 
 install-hooks:
@@ -30,8 +35,8 @@ help:
 	@echo "Available commands:"
 	@echo "  make setup           - go mod download and install git hooks"
 	@echo "  make install-hooks   - install .githooks/pre-commit"
-	@echo "  make tidy            - go mod tidy"
-	@echo "  make tidy-check      - fail if go.mod is not tidy (CI, pre-commit)"
+	@echo "  make tidy            - go mod tidy (library and tools/ modules)"
+	@echo "  make tidy-check      - fail if either go.mod is not tidy (CI, pre-commit)"
 	@echo "  make arch-lint       - run go-arch-lint against .go-arch-lint.yml"
 	@echo "  make ci-scripts-test - regression tests for the CI scripts (detect-changes.sh)"
 	@echo "  make api-compat      - apidiff vs the last release tag (API_NEW_VERSION=vX.Y.Z: fail unless compatible or a major bump)"
@@ -43,10 +48,11 @@ help:
 	@echo "  make build           - compile-check all packages (no runnable binary ships from this module)"
 	@echo "  make cover           - coverage profile + open HTML report"
 	@echo "  make cover-func      - coverage summary by function"
-	@echo "  make ci              - tidy-check + fmt-check + vet + lint + arch-lint + ci-scripts-test + test-ci + build"
+	@echo "  make coverage-gate   - fail if coverage.out (from test-ci) is below the CI threshold"
+	@echo "  make ci              - tidy-check + fmt-check + vet + lint + arch-lint + ci-scripts-test + vuln-check + test-ci + coverage-gate + build"
 	@echo "  make godoc           - serve docs locally via pkgsite (http://localhost:8080)"
 	@echo "  make fmt-check       - verify gofmt formatting (no changes applied)"
-	@echo "  make mod-verify      - go mod verify (check module download integrity)"
+	@echo "  make mod-verify      - go mod verify, both modules (check module download integrity)"
 	@echo "  make vuln-check      - govulncheck on library packages"
 	@echo "  make clean           - remove test/coverage artefacts"
 
@@ -56,10 +62,12 @@ help:
 
 tidy:
 	$(GO) mod tidy
+	cd tools && $(GO) mod tidy
 
 tidy-check:
 	@$(GO) mod tidy -diff || { echo "go.mod/go.sum not tidy — run 'make tidy'"; exit 1; }
-	@echo "go.mod is tidy"
+	@cd tools && $(GO) mod tidy -diff || { echo "tools/go.mod/go.sum not tidy — run 'make tidy'"; exit 1; }
+	@echo "go.mod and tools/go.mod are tidy"
 
 fmt:
 	$(GO) fmt ./...
@@ -73,7 +81,7 @@ vet:
 
 lint:
 	@echo "Running linter..."
-	$(GO) tool golangci-lint run
+	$(LINT) run
 
 arch-lint:
 	bash .github/scripts/arch-lint.sh
@@ -103,8 +111,10 @@ api-compat:
 test:
 	$(GO) test ./pkg/... -count=1 -timeout 60s -v
 
+# test-ci: -race + coverage in one pass; writes coverage.out, which
+# validate-test.yml's coverage gate (.github/scripts/coverage-gate.sh) reads.
 test-ci:
-	$(GO) test ./pkg/... -race -count=1 -timeout 60s
+	$(GO) test ./pkg/... -race -count=1 -timeout 60s -coverpkg=$(COVER_PKG_LIST) -coverprofile=coverage.out
 
 # -----------------------------
 # BUILD
@@ -119,14 +129,19 @@ build:
 # CI
 # -----------------------------
 
-ci: tidy-check fmt-check vet lint arch-lint ci-scripts-test test-ci build
+# Same gates as CI (validate-quality.yml + validate-test.yml), so a green
+# `make ci` means a green pipeline.
+ci: tidy-check fmt-check vet lint arch-lint ci-scripts-test vuln-check test-ci coverage-gate build
 
 # -----------------------------
 # COVERAGE
 # -----------------------------
-# NOTE: pkg/dsl's only executable code is ExpandCalls (expand.go); the rest
-# of pkg/dsl and pkg/enums are declarations. No numeric coverage gate is
-# wired into CI — see ARCHITECTURE.md and ci.yml.
+# CI gates total coverage at 97% (.github/scripts/coverage-gate.sh, on the
+# profile test-ci writes); cover / cover-func are the local views of it.
+
+# coverage-gate: the CI threshold check on the coverage.out test-ci writes.
+coverage-gate:
+	@GITHUB_OUTPUT=/dev/null bash .github/scripts/coverage-gate.sh
 
 cover:
 	$(GO) test ./pkg/... -race -count=1 -timeout 60s -coverpkg=$(COVER_PKG_LIST) -coverprofile=coverage.out
@@ -159,6 +174,7 @@ fmt-check:
 
 mod-verify:
 	$(GO) mod verify
+	cd tools && $(GO) mod verify
 
 # vuln-check: scan library packages. Version pinned for CI reproducibility
 # (matches platform-events' pattern). To upgrade: bump GOVULNCHECK_VERSION.
