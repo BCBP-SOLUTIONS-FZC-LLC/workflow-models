@@ -45,12 +45,10 @@
 name: CI
 
 "on":
-  # develop is the integration branch: every push and PR into it is checked,
-  # not only the develop → main PR.
   push:
-    branches: [main, master, develop]
+    branches: [main, master]
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, master]
     # The defaults (opened, synchronize, reopened) plus ready_for_review, which
     # opens the draft gate: marking a draft ready must start the full pipeline
     # without a new push.

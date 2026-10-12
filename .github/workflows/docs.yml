@@ -12,14 +12,14 @@ name: Docs
 
 "on":
   push:
-    branches: [main, master, develop]
+    branches: [main, master]
     paths:
       - 'ARCHITECTURE.md'
       - 'docs/architecture/**'
       - '.github/scripts/docs-mermaid-sync.sh'
       - '.github/workflows/docs.yml'
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, master]
     paths:
       - 'ARCHITECTURE.md'
       - 'docs/architecture/**'

@@ -17,8 +17,8 @@ func BoundaryWaitKey(host, boundaryID string) string {
 }
 
 // ExternalWaits lists the receive tasks and stage message boundaries of c's
-// main plan, and the message boundaries on its sub-workflows, whose message no
-// send task in that plan sends. It returns nil when c is nil or has no plan
+// main plan, and the message boundaries on its sub-workflows, those in a stage
+// boundary's path included, whose message no send task in that plan sends. It returns nil when c is nil or has no plan
 // named MainPlan. Pass a collaboration ExpandCalls accepted: with two plans of
 // one name it reads the last.
 func ExternalWaits(c *CompiledCollaboration) []ExternalWait {
@@ -43,6 +43,7 @@ func ExternalWaits(c *CompiledCollaboration) []ExternalWait {
 		}
 	}
 	var waits []ExternalWait
+	var boundaryPaths [][]ExecutionStep
 	for _, d := range main.Departments {
 		for i := range d.Stages {
 			s := &d.Stages[i]
@@ -53,7 +54,16 @@ func ExternalWaits(c *CompiledCollaboration) []ExternalWait {
 			if m := s.BoundaryMessage; m != nil && m.BoundaryID != "" && !sent[m.MessageName] {
 				waits = append(waits, ExternalWait{Key: BoundaryWaitKey(key, m.BoundaryID), Message: m.MessageName, Boundary: true})
 			}
+			if t := s.BoundaryTimer; t != nil {
+				boundaryPaths = append(boundaryPaths, t.Steps)
+			}
+			if m := s.BoundaryMessage; m != nil {
+				boundaryPaths = append(boundaryPaths, m.Steps)
+			}
 		}
+	}
+	for _, steps := range boundaryPaths {
+		waits = append(waits, subWorkflowWaits(steps, sent)...)
 	}
 	return append(waits, subWorkflowWaits(main.Execution.Steps, sent)...)
 }

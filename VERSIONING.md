@@ -47,16 +47,17 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 
 | Version | Status | Module path | Go | Supported until |
 |---------|--------|-------------|----|-----------------|
-| `v2.0.0` | Prepared, **not yet tagged** (CHANGELOG `[2.0.0]`) | `…/workflow-models/v2` | `1.26.9+` | Latest major |
-| `v2.0.0-rc.1` | Release candidate (latest tag) | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.0` |
-| `v1.2.0` | Superseded — pinned by `workflow-definition-service` today | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
+| `v2.0.1` | Released (CHANGELOG `[2.0.1]`) | `…/workflow-models/v2` | `1.26.9+` | Latest |
+| `v2.0.0` | Released (CHANGELOG `[2.0.0]`) | `…/workflow-models/v2` | `1.26.9+` | Latest major |
+| `v2.0.0-rc.1` | Release candidate | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.0` |
+| `v1.2.0` | Superseded — no service pins it | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
 | `v1.4.0-rc.x` | Release candidates at the `v1` path | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
 | `v1.1.0`, `v1.0.0` | Stable, superseded | `…/workflow-models` | `1.26.4+` | Superseded |
 
-Before `v2.0.0` is adopted, resolve or accept these cross-repo items (LLD §8.3, §13):
+Before a consumer takes `v2.0.0` or later, resolve these cross-repo items (LLD §8.3, §13):
 
-- **Definition passes `0` to `ExpandCalls`** on its publish and module-contract paths; from `v2.0.0` that returns `ErrNoStageBudget`. It must pass a budget when it moves to `/v2`.
-- **The Execution Service does not import the module yet** — it takes `v2.0.0` from its first use.
+- **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition and the Execution Service both do (`domain.MaxPlanStages`, 1000).
+- **Both services have moved**: Definition and the Execution Service are on `v2.0.0` at the `/v2` path.
 
 Update this table with each stable tag. When a new major line ships, the previous major receives security fixes only for six months (`SECURITY.md`).
 
@@ -94,7 +95,7 @@ The module itself is additionally protected by `go.sum`: the module proxy's chec
 |-----|-------------|---------|
 | `vX.Y.Z` | `release.yml` on a pushed tag | A stable release; `X` ≥ 2 lives at the `/vX` module path |
 | `vX.Y.Z-rc.N` / `vX.Y.Z-beta.N` | `release.yml` on a pushed tag | A pre-release (below); a GitHub pre-release |
-| a branch commit (`main`, `develop`) | — | Not a version; consumers never pin a pseudo-version of this module |
+| a branch commit (`main`) | — | Not a version; consumers never pin a pseudo-version of this module |
 
 `release.yml` refuses a tag that is not on `origin/main`, does not point at the checked-out commit, or whose major does not match the module path's `/vN` (`verify-release-tag.sh`).
 
@@ -141,9 +142,9 @@ Both match `release.yml`'s `v[0-9]*.[0-9]*.[0-9]*-*` trigger and produce a signe
 
 | workflow-models | Go (`go.mod`) | `SchemaVersion` | Dependencies | Consumers today |
 |---|---|---|---|---|
-| `v2.0.0` and later | `1.26.9+` | `1` | none (golangci-lint in the separate `tools/` module) | Definition: moving from `v1.2.0`; Execution: first adoption |
+| `v2.0.0` and later | `1.26.9+` | `1` | none (golangci-lint in the separate `tools/` module) | Definition and Execution |
 | `v2.0.0-rc.1` | `1.26.9` | `1` | golangci-lint as a `tool` requirement in the root `go.mod` (its ~200 modules enter a consumer's module graph) | — |
-| `v1.2.0` / `v1.4.0-rc.x` | `1.26.4+` | `1` | golangci-lint as a `tool` requirement in the root `go.mod` | Definition (`v1.2.0`) |
+| `v1.2.0` / `v1.4.0-rc.x` | `1.26.4+` | `1` | golangci-lint as a `tool` requirement in the root `go.mod` | none |
 
 No library is re-exported: `platform-events`' `Envelope[T]` is imported by each service directly.
 

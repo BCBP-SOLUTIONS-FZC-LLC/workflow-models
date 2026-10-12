@@ -16,9 +16,9 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 
 ## Current Status
 
-- **Release:** `v2.0.0` is prepared (CHANGELOG `[2.0.0]`) but **not tagged**; the latest tag is `v2.0.0-rc.1`. Work lands on `develop`; PR #5 (`develop` → `main`) is a draft. Path: mark it ready, merge, tag `v2.0.0` on `main`.
-- **Consumers:** `workflow-definition-service` pins `v1.2.0` (pre-`/v2` path) and passes `0` to `ExpandCalls` on its publish and module-contract paths — which `v2.0.0` refuses (`ErrNoStageBudget`). The Execution Service does not import the module yet.
-- **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): `develop` has no branch protection; two no-op required checks await an org exemption; Dependabot is off by team decision; the design repo's copy of the LLD needs revs 2.20–2.25.
+- **Release:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. All work branches from `main`; there is no `develop`.
+- **Consumers:** `workflow-definition-service` and the Execution Service are on `v2.0.0` and pass a stage budget (1000) on every `ExpandCalls`; a zero budget is refused (`ErrNoStageBudget`).
+- **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): two no-op required checks await an org exemption; Dependabot is off by team decision; both services bump to `v2.0.1` with one `go get`.
 
 ## Common Commands
 
@@ -105,7 +105,7 @@ CI gates coverage at **97%** (`.github/scripts/coverage-gate.sh`; last run 98.4%
 
 ## CI and Releases
 
-Workflows: `ci.yml` (orchestrator; push and PR to `main`/`master`/`develop`), `validate-test.yml` and `validate-quality.yml` (reusable gates), `changelog-check.yml` (PRs touching `pkg/**`/`go.mod`/`go.sum` need a CHANGELOG entry), `docs.yml` (diagram sync on documentation-only changes), `release.yml` (tag-triggered). Every third-party action is pinned to a commit SHA — the quality gate fails an unpinned one. `ci.yml`'s `changes` job skips build/test for documentation-only changes and draft PRs; there is deliberately no `skip-ci` label (a skipped required check counts as passing).
+Workflows: `ci.yml` (orchestrator; push and PR to `main`/`master`), `validate-test.yml` and `validate-quality.yml` (reusable gates), `changelog-check.yml` (PRs touching `pkg/**`/`go.mod`/`go.sum` need a CHANGELOG entry), `docs.yml` (diagram sync on documentation-only changes), `release.yml` (tag-triggered). Every third-party action is pinned to a commit SHA — the quality gate fails an unpinned one. `ci.yml`'s `changes` job skips build/test for documentation-only changes and draft PRs; there is deliberately no `skip-ci` label (a skipped required check counts as passing).
 
 The **org-wide ruleset** on `main` (`BCBP-SOLUTIONS-FZC-LLC`, id 17391267 — `gh api repos/BCBP-SOLUTIONS-FZC-LLC/workflow-models/rules/branches/main`) requires 6 checks: `Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`. There is no Dockerfile, image or runtime, so `Build image (cache)` and `Smoke tests` are no-op jobs depending only on `changes` — **do not delete them** while the ruleset requires them: a required check that never reports blocks every PR. `Lint Dockerfile` is not required and was removed; `release.yml` has no placeholders (tags are not branch-protected). Ask org admins for a Dockerfile-less-repo exemption, then drop the two.
 
