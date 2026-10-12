@@ -1,5 +1,6 @@
 # Reusable workflow — quality gate.
-# fmt · tidy · vet · lint (golangci-lint) · CI-script tests · vuln-check ·
+# fmt · tidy · vet · lint (golangci-lint) · CI-script tests · diagram sync ·
+# vuln-check ·
 # supply-chain checks (SHA-pinned actions). Called by ci.yml and release.yml.
 # Must pass before release; does NOT gate trivy or smoke (those only need
 # validate-test.yml, which also runs arch-lint). Same structure as
@@ -124,6 +125,13 @@ jobs:
       # sanitising. A wrong docs-only verdict would skip every required check.
       - name: CI script tests
         run: make ci-scripts-test
+
+      # Architecture diagrams: every docs/architecture/mermaid/*.mmd must be
+      # embedded byte-identically in ARCHITECTURE.md. ci.yml skips this job on
+      # documentation-only changes (skip input); docs.yml runs the same check
+      # on those.
+      - name: Architecture diagram sync
+        run: make docs-check
 
       - name: Vulnerability check
         run: |

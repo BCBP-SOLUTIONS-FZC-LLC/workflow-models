@@ -1,0 +1,23 @@
+flowchart TD
+    start(["ExpandCalls(c, maxStages)"]) --> nilc{"c == nil?"}
+    nilc -->|yes| e1["error: no collaboration"]
+    nilc -->|no| budget{"maxStages <= 0?"}
+    budget -->|yes| e2["ErrNoStageBudget"]
+    budget -->|no| plans["index plans by name<br/>skip nil · refuse duplicates<br/>checkBoundaries: TargetDept XOR Terminates, every path"]
+    plans --> clone["clone c (JSON copy) — the input is never modified"]
+    clone --> each["for each plan"]
+    each --> ownstages["count the plan's own stages"]
+    ownstages --> walk["walk every step list:<br/>top level · parallel/exclusive branches · sub-workflow plans<br/>stage, step, sub-workflow and call boundary paths"]
+    walk --> iscall{"CallPlan step?"}
+    iscall -->|no| next["next step"]
+    iscall -->|yes| lookup{"plan exists?<br/>not already on the call chain?"}
+    lookup -->|no| e3["error: unknown plan / call cycle"]
+    lookup -->|yes| prep["clone called plan<br/>split Assignees: direct vs down the call path<br/>checkCalled · bindings"]
+    prep --> count["count 1 for the call"]
+    count --> adopt["adopt each called department as NodeID::dept<br/>bound: caller's Label + IAMDepartmentID<br/>scope boundary targets · apply assignees · count stages"]
+    adopt --> budgetcheck{"over maxStages?"}
+    budgetcheck -->|yes| e4["ErrPlanTooLarge"]
+    budgetcheck -->|no| recurse["expand the called plan's own steps (nested calls)"]
+    recurse --> sw["replace with SubWorkflowStep{NodeID, Name, Plan, paths}"]
+    sw --> next
+    next --> walk

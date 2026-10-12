@@ -1,0 +1,47 @@
+graph TD
+    collab["CompiledCollaboration<br/>main_plan · plans · schema_version"]
+    plan["CompiledPlan<br/>name · task_queue · departments · execution · visual_elements"]
+    dept["DepartmentDef<br/>id · label · iam_department_id · props · stages"]
+    vis["VisualElementDef<br/>kind · id · name"]
+    stage["StageDef<br/>type · activity · node_id · name · role · default_assignees<br/>due_date · follow_up_date · engine_note · extras<br/>is_zeebe_user_task · connector_type · io_mapping"]
+    timer["BoundaryTimer<br/>boundary_id · duration · interrupting<br/>target_dept XOR terminates · steps"]
+    msg["MessagePath<br/>message_name · boundary_id · interrupting<br/>target_dept XOR terminates · steps"]
+    eplan["ExecutionPlan<br/>steps"]
+    step["ExecutionStep — exactly one variant<br/>sequential · parallel · exclusive · sub_workflow · call_plan<br/>+ io_mapping · extras · message_paths"]
+    par["ParallelBranch<br/>dept · steps"]
+    exc["ExclusiveBranch<br/>target* · condition_expression · terminates<br/>steps · revert_to_*"]
+    sub["SubWorkflowStep<br/>node_id · name · plan<br/>error_paths · timer_paths · message_paths"]
+    callp["CallPlanStep<br/>node_id · name · plan · departments · assignees<br/>error_paths · timer_paths · message_paths"]
+    errp["ErrorPath<br/>boundary_id · error_code · short_circuit<br/>target_dept XOR terminates · steps"]
+    timp["TimerPath<br/>boundary_id · duration · interrupting<br/>target_dept XOR terminates · steps"]
+    io["IOMapping → IOVar<br/>inputs / outputs: source · target"]
+
+    collab -->|"plans[]"| plan
+    plan -->|"departments[]"| dept
+    plan -->|"visual_elements[]"| vis
+    plan -->|execution| eplan
+    dept -->|"stages[]"| stage
+    stage -->|boundary_timer| timer
+    stage -->|boundary_message| msg
+    stage -->|io_mapping| io
+    eplan -->|"steps[]"| step
+    step -->|"parallel[]"| par
+    step -->|"exclusive[]"| exc
+    step -->|sub_workflow| sub
+    step -->|call_plan| callp
+    step -->|"message_paths[]"| msg
+    step -->|io_mapping| io
+    par -->|"steps[] (recursive)"| step
+    exc -->|"steps[] (recursive)"| step
+    sub -->|"plan.steps[] (recursive)"| step
+    sub --> errp
+    sub --> timp
+    sub --> msg
+    callp -->|"plan: by name"| plan
+    callp --> errp
+    callp --> timp
+    callp --> msg
+    errp -->|"steps[]"| step
+    timp -->|"steps[]"| step
+    msg -->|"steps[]"| step
+    timer -->|"steps[]"| step

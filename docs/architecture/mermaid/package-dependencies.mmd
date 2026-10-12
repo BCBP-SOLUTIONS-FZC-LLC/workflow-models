@@ -1,0 +1,9 @@
+graph LR
+    enums(["pkg/enums<br/>(leaf)"])
+    dsl(["pkg/dsl"])
+    dsltest(["pkg/dsl/dsltest"])
+    dsl_test(["pkg/dsl *_test.go<br/>(package dsl_test)"])
+
+    dsl --> enums
+    dsltest --> dsl
+    dsl_test -.->|"tests only — excluded from arch-lint"| dsltest

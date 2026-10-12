@@ -1,0 +1,16 @@
+graph LR
+    verify["Verify tag + CHANGELOG<br/>tag at HEAD · on origin/main · major = /vN"]
+    vt["Validate / Test"]
+    vq["Validate / Quality"]
+    api["API compatibility<br/>BLOCKING unless major bump"]
+    bi["Build image (cache)<br/>placeholder"]
+    smoke["Smoke tests<br/>placeholder"]
+    trivy["Trivy CVE scan<br/>fails on CRITICAL/HIGH/UNKNOWN · SBOM"]
+    src["Build source archive<br/>git archive without tools/ + .sha256"]
+    pub["GitHub Release<br/>notes · checksums.txt · Cosign sign-blob + verify"]
+
+    verify --> vt & vq & api & bi
+    vt --> trivy & smoke
+    bi --> trivy & smoke
+    vt & vq --> src
+    verify & vt & vq & api & trivy & smoke & src --> pub
