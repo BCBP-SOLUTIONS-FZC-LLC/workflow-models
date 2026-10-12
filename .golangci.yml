@@ -11,12 +11,20 @@ linters:
     - errcheck
     - staticcheck
     - bodyclose
+    - exhaustive
+    - nilerr
+    - noctx
+    - unconvert
+    - unparam
   settings:
     revive:
       rules:
-        - name: package-comments
-        - name: exported
         - name: var-naming
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+        - name: package-comments
     errcheck:
       check-blank: false
 

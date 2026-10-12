@@ -1,0 +1,27 @@
+graph LR
+    subgraph sources["Documentation sources"]
+        mmd["docs/architecture/mermaid/<br/>9 × .mmd source diagrams"]
+        arch["ARCHITECTURE.md<br/>embeds mermaid blocks + prose"]
+        lld["docs/lld/workflow_models_lib.md<br/>LLD — authoritative design"]
+        readme["README.md<br/>scope · quick start · package reference"]
+        claude[".claude/CLAUDE.md<br/>repo guidance for Claude Code"]
+        godoc["doc comments + example_test.go<br/>enforced by lint, examples checked by tests"]
+        policy["VERSIONING.md · CHANGELOG.md<br/>CONTRIBUTING.md · SECURITY.md"]
+    end
+
+    subgraph rendered["Rendered by"]
+        github["GitHub<br/>Markdown + Mermaid preview"]
+        ide["IDE<br/>Mermaid Preview plugin"]
+        live["mermaid.live<br/>online renderer"]
+        pkgsite["make godoc<br/>pkgsite at localhost:8080"]
+        claude_ai["Claude Code<br/>context-aware assistance"]
+    end
+
+    mmd -->|"embedded verbatim<br/>(make docs-check)"| arch
+    arch --> github & ide
+    mmd --> live & ide
+    lld --> github & claude_ai
+    readme --> github
+    claude --> claude_ai
+    godoc --> pkgsite
+    policy --> github

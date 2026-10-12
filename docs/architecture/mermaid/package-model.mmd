@@ -1,0 +1,34 @@
+graph TD
+    subgraph consumers["Consuming services — import the module by tag, never a replace directive"]
+        def["workflow-definition-service<br/>BPMN compiler PRODUCES every DSL field<br/>runs ExpandCalls with its stage budget"]
+        exe["Execution Service<br/>workflow function CONSUMES every DSL field<br/>runs ExpandCalls before interpreting"]
+    end
+
+    subgraph dsl["pkg/dsl — compiled-plan DSL (github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2)"]
+        types["Wire types<br/>CompiledCollaboration · CompiledPlan · DepartmentDef · VisualElementDef<br/>StageDef · BoundaryTimer · ExecutionPlan · ExecutionStep<br/>ParallelBranch · ExclusiveBranch · SubWorkflowStep · CallPlanStep<br/>MessagePath · ErrorPath · TimerPath · IOMapping · IOVar"]
+        funcs["Pure functions<br/>ExpandCalls (ErrPlanTooLarge · ErrNoStageBudget)<br/>ExternalWaits · BoundaryWaitKey · NodeKey<br/>StageDef.CreatesHumanTask · ExecutionStep.BoundarySteps<br/>IOVar.InputValue · IOVar.OutputKey"]
+    end
+
+    subgraph enums["pkg/enums — shared discriminators"]
+        st["StageType: prep · review · approve<br/>send_task · receive_task · connector"]
+        allow["AllowedBPMNElements()<br/>Tier-1 allowlist, a new slice per call"]
+    end
+
+    subgraph dsltest["pkg/dsl/dsltest — test data only"]
+        golden["LibraryCalls · LibraryCallBoundaries · FlowOrder<br/>golden JSON written by Definition's TestGolden"]
+    end
+
+    subgraph tools["tools/ — separate module, never shipped"]
+        lint["golangci-lint<br/>go tool -modfile=tools/go.mod"]
+    end
+
+    def --> types
+    def --> funcs
+    exe --> types
+    exe --> funcs
+    funcs --> types
+    types --> st
+    funcs --> st
+    def --> allow
+    golden -.->|"decoded by tests in"| def
+    golden -.->|"decoded by tests in"| exe

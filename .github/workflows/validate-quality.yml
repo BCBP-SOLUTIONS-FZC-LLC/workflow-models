@@ -1,8 +1,13 @@
-# Reusable workflow — quality gate (fmt, tidy, vet, lint, vuln-check).
-# Called by ci.yml and release.yml. Job name must stay "quality" — combined
+# Reusable workflow — quality gate.
+# fmt · tidy · vet · lint (golangci-lint) · CI-script tests · diagram sync ·
+# vuln-check ·
+# supply-chain checks (SHA-pinned actions). Called by ci.yml and release.yml.
+# Must pass before release; does NOT gate trivy (it only needs
+# validate-test.yml, which also runs arch-lint). Same structure as
+# platform-pgcommon's. Job name must stay "quality" — combined
 # with the caller job's "Validate / Quality" name it produces the required
 # branch-protection check "Validate / Quality / quality".
-name: Validate Quality
+name: Validate / Quality
 
 "on":
   workflow_call:
@@ -12,6 +17,21 @@ name: Validate Quality
         type: string
         required: false
         default: ''
+      skip:
+        description: >-
+          Skip the job (ci.yml: documentation-only change or draft PR). Skipped here, not at the caller, so the required
+          check "<workflow> / <job>" still reports (a skipped job counts as
+          success for branch protection).
+        type: boolean
+        required: false
+        default: false
+    secrets:
+      # The only secret this workflow reads (checkout of a private repo;
+      # github.token is the fallback). Callers pass it explicitly — no
+      # `secrets: inherit`, so PR test code never runs with other secrets
+      # in scope.
+      CI_REPO_READ_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -22,36 +42,77 @@ env:
 jobs:
   quality:
     name: quality
+    if: ${{ !inputs.skip }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
+          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache-dependency-path: |
             go.sum
             go.mod
+            tools/go.sum
 
+      # Two modules: the library (root) and tools/ (golangci-lint).
+      # No private-module credential (see validate-test.yml for why, and how
+      # to add one safely if a private dependency ever appears).
       - name: Download modules
-        run: go mod download
+        run: |
+          go mod download
+          (cd tools && go mod download)
 
       - name: Verify modules
-        run: go mod verify
+        run: make mod-verify
+
+      # Workflow files must use literal operators, not HTML entity encodings.
+      - name: Reject HTML-escaped operators in workflow files
+        run: |
+          if grep -REn '&(gt|lt|amp);' .github/workflows/ .github/scripts/; then
+            echo "::error::Workflow or script files contain HTML entities. Use literal operators instead."
+            exit 1
+          fi
+
+      # Third-party actions run with this repository's token and secrets, and a
+      # tag can be moved to different code; a full commit SHA cannot. Pin as
+      # owner/action@<40-hex-sha> # vX.Y.Z (local ./ workflows are exempt).
+      - name: Require actions pinned to a commit SHA
+        run: |
+          unpinned=$(grep -REn '^[[:space:]]*(-[[:space:]]*)?uses:' .github/workflows/ \
+            | grep -Ev 'uses:[[:space:]]*\./' \
+            | grep -Ev '@[0-9a-f]{40}([[:space:]]|$)' || true)
+          if [ -n "${unpinned}" ]; then
+            echo "${unpinned}" | while IFS= read -r line; do
+              echo "::error file=${line%%:*},title=Unpinned action::${line#*:}"
+            done
+            echo "::error::Pin every action to a full commit SHA with a version comment, e.g. actions/checkout@<sha> # v7.0.1"
+            exit 1
+          fi
 
       - name: Format check
-        run: make fmt-check
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "${unformatted}" ]; then
+            echo "${unformatted}" | while IFS= read -r f; do
+              echo "::error file=${f},title=Format check::Not formatted — run 'make fmt'"
+            done
+            exit 1
+          fi
 
       - name: Tidy check
         run: |
-          make tidy
-          git diff --exit-code go.mod go.sum
+          if ! make tidy-check; then
+            echo "::error file=go.mod,title=Module drift::go.mod is not tidy — run 'make tidy' and commit the result."
+            exit 1
+          fi
 
       - name: Vet
         run: make vet
@@ -59,5 +120,22 @@ jobs:
       - name: Lint
         run: make lint
 
+      # Regression tests for the CI scripts: detect-changes.sh's docs-only
+      # decision (renames, moves, deletions, spaces, '::' paths) and its log
+      # sanitising. A wrong docs-only verdict would skip every required check.
+      - name: CI script tests
+        run: make ci-scripts-test
+
+      # Architecture diagrams: every docs/architecture/mermaid/*.mmd must be
+      # embedded byte-identically in ARCHITECTURE.md. ci.yml skips this job on
+      # documentation-only changes (skip input); docs.yml runs the same check
+      # on those.
+      - name: Architecture diagram sync
+        run: make docs-check
+
       - name: Vulnerability check
-        run: make vuln-check
+        run: |
+          if ! make vuln-check; then
+            echo "::error file=go.mod,title=Vulnerability found::govulncheck detected vulnerabilities — run 'make vuln-check' locally to view details."
+            exit 1
+          fi

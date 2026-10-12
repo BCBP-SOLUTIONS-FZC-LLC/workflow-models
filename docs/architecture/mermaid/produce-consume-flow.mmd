@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Author as Workflow author
+    participant Def as Definition Service (BPMN compiler)
+    participant DSL as workflow-models (pkg/dsl)
+    participant Store as workflow_version.compiled_plan_json
+    participant Exe as Execution Service (workflow function)
+
+    Author->>Def: publish BPMN version
+    Def->>Def: compile one runnable pool + every called process
+    Def->>DSL: build CompiledCollaboration{SchemaVersion: CurrentSchemaVersion}
+    Def->>DSL: ExpandCalls(c, MaxUserTasks = 1000)
+    alt over budget / broken call / bad boundary
+        DSL-->>Def: ErrPlanTooLarge or dsl: error
+        Def-->>Author: publish rejected (TASK_LIMIT_EXCEEDED, ...)
+    else expands
+        DSL-->>Def: expanded copy (input untouched)
+        Def->>DSL: NodeKey · CreatesHumanTask · ExternalWaits
+        Def->>Store: store the unexpanded collaboration as JSON
+    end
+
+    Exe->>Def: GET compiled plan (internal HTTP, OpenAPI)
+    Def-->>Exe: JSON object, as stored
+    Exe->>Exe: decode (unknown field: tolerate · unknown variant: fail)
+    Exe->>Exe: SchemaVersion has a strategy? else fail closed
+    Exe->>DSL: ExpandCalls(c, budget)
+    DSL-->>Exe: SubWorkflowSteps with call-scoped departments
+    Exe->>DSL: NodeKey · CreatesHumanTask · ExternalWaits
+    Exe->>Exe: runSteps — one variant per step

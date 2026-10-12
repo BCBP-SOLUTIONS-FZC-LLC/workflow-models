@@ -1,0 +1,153 @@
+{
+  "main_plan": "Golden Boundaries",
+  "plans": [
+    {
+      "name": "Golden Boundaries",
+      "task_queue": "wf-queue-default",
+      "departments": [
+        {
+          "id": "Engineering",
+          "label": "Engineering",
+          "iam_department_id": "2200a5ae-2466-54f7-a1d8-243106e05705",
+          "stages": [
+            {
+              "type": "send_task",
+              "activity": "Withdraw",
+              "node_id": "Send_Withdraw",
+              "name": "Withdraw",
+              "role": "",
+              "extras": {
+                "message": "withdraw"
+              }
+            }
+          ]
+        }
+      ],
+      "execution": {
+        "steps": [
+          {
+            "call_plan": {
+              "node_id": "CA_Timer",
+              "name": "Review, due in five days",
+              "plan": "Process_Review@v2",
+              "departments": {
+                "Process_Review": "Engineering"
+              },
+              "assignees": {
+                "Review_Check::Check_Task": "018f2d3c-0000-7000-8000-0000000000c1"
+              },
+              "timer_paths": [
+                {
+                  "boundary_id": "Late",
+                  "duration": "P5D",
+                  "interrupting": true,
+                  "terminates": true
+                }
+              ]
+            }
+          },
+          {
+            "sequential": [
+              "Engineering"
+            ]
+          },
+          {
+            "call_plan": {
+              "node_id": "CA_Message",
+              "name": "Review, unless withdrawn",
+              "plan": "Process_Review@v2",
+              "departments": {
+                "Process_Review": "Engineering"
+              },
+              "assignees": {
+                "Review_Check::Check_Task": "018f2d3c-0000-7000-8000-0000000000c1"
+              },
+              "message_paths": [
+                {
+                  "message_name": "withdraw",
+                  "boundary_id": "Withdrawn",
+                  "interrupting": true,
+                  "terminates": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Process_Check@v1",
+      "departments": [
+        {
+          "id": "Process_Check",
+          "label": "Process_Check",
+          "stages": [
+            {
+              "type": "review",
+              "activity": "ReviewActivity",
+              "node_id": "Check_Task",
+              "name": "Check",
+              "role": "checker"
+            }
+          ]
+        }
+      ],
+      "execution": {
+        "steps": [
+          {
+            "sequential": [
+              "Process_Check"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Process_Review@v2",
+      "departments": [
+        {
+          "id": "Process_Review",
+          "label": "Process_Review",
+          "stages": [
+            {
+              "type": "review",
+              "activity": "ReviewActivity",
+              "node_id": "Review_Task",
+              "name": "Review",
+              "role": "reviewer",
+              "default_assignees": [
+                "018f2d3c-0000-7000-8000-0000000000a1"
+              ],
+              "boundary_message": {
+                "message_name": "review-recalled",
+                "boundary_id": "Review_Recalled",
+                "interrupting": true,
+                "terminates": true
+              }
+            }
+          ]
+        }
+      ],
+      "execution": {
+        "steps": [
+          {
+            "sequential": [
+              "Process_Review"
+            ]
+          },
+          {
+            "call_plan": {
+              "node_id": "Review_Check",
+              "name": "Check",
+              "plan": "Process_Check@v1",
+              "departments": {
+                "Process_Check": "Process_Review"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "schema_version": 1
+}

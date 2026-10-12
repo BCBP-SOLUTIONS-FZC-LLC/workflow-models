@@ -1,0 +1,28 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+  deepScan: false
+
+excludeFiles:
+  - '.*_test\.go$'
+
+components:
+  enums:
+    in: pkg/enums
+
+  dsl:
+    in: pkg/dsl
+
+  dsltest:
+    in: pkg/dsl/dsltest
+
+deps:
+  dsl:
+    mayDependOn:
+      - enums
+
+  dsltest:
+    mayDependOn:
+      - dsl
