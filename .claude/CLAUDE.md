@@ -16,7 +16,7 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 
 ## Current Status
 
-- **Release:** `v2.0.1` is the latest release (CHANGELOG `[2.0.1]`), tagged on `main`. All work branches from `main`; there is no `develop`.
+- **Release:** `v2.0.2` is the latest release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. All work branches from `main`; there is no `develop`.
 - **Consumers:** `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet. A zero budget is refused (`ErrNoStageBudget`). Verify with `gh api repos/BCBP-SOLUTIONS-FZC-LLC/<repo>/contents/go.mod` before claiming a service is on a version.
 - **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): the two consumer adoptions are in review (Definition #5, Execution #10 — both already on `v2.0.1`); open — no ruleset protects the release tags (`refs/tags/v*`) and the GitHub releases are mutable, and `main`'s code-owner approval rests on a two-member team (you cannot approve your own PR); the design repo's LLD copy needs revs 2.28–2.29; two no-op required checks await an org exemption; Dependabot is off by team decision.
 

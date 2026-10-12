@@ -6,6 +6,10 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-10-13
+
+A documentation release: no behaviour, API or wire change (apidiff: none since `v2.0.1`; every JSON tag unchanged). `pkg/dsl` changes only in doc comments and gofmt alignment. Consumers on `v2.0.1` need not upgrade; `v2.0.2` carries the corrected godoc.
+
 ### Changed
 
 - `ExecutionStep.MessagePaths` is documented as reserved: Definition's compiler never produces it (message boundaries go on `SubWorkflowStep`/`CallPlanStep`) and `ExternalWaits` does not read it. `ExternalWaits`' doc comment states the order of its result and is wrapped. No behaviour or API change.

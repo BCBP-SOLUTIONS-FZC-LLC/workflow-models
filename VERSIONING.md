@@ -47,7 +47,8 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 
 | Version | Status | Module path | Go | Supported until |
 |---------|--------|-------------|----|-----------------|
-| `v2.0.1` | Released (CHANGELOG `[2.0.1]`) | `…/workflow-models/v2` | `1.26.9+` | Latest |
+| `v2.0.2` | Released (CHANGELOG `[2.0.2]`) — documentation only | `…/workflow-models/v2` | `1.26.9+` | Latest |
+| `v2.0.1` | Released (CHANGELOG `[2.0.1]`) — pinned by both consumer PRs | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.2` (same code) |
 | `v2.0.0` | Released (CHANGELOG `[2.0.0]`) | `…/workflow-models/v2` | `1.26.9+` | Latest major |
 | `v2.0.0-rc.1` | Release candidate | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.0` |
 | `v1.2.0` | Superseded — no service pins it | `…/workflow-models` | `1.26.4+` | Superseded by `v2.0.0` |
