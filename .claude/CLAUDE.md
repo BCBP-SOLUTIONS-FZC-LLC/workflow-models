@@ -25,24 +25,35 @@ make vuln-check      # govulncheck on library packages
 make mod-verify      # go mod verify, root + tools/
 make test            # verbose test run
 make test-ci         # race detector + coverage.out (what CI runs)
+make test-unit       # all tests, no race detector (fast)
+make race            # all tests with -race, no coverage
+make test-fuzz       # fuzz ExpandCalls/ExternalWaits (FUZZTIME=60s default)
 make coverage-gate   # CI's 97% coverage threshold on coverage.out
 make build           # compile-check only — no cmd/ binary exists in this module
-make ci              # every CI gate (incl. vuln-check, coverage gate) — run before pushing
+make ci              # every CI gate (incl. vuln-check, coverage gate, docs-check) — run before pushing
+make docs-check      # ARCHITECTURE.md embeds docs/architecture/mermaid/*.mmd verbatim
 make cover / cover-func   # coverage profile — see "Testing model" below
 make godoc            # serve docs locally via pkgsite (http://localhost:8080)
 make clean
+make help            # every target with a one-line description
 ```
+
+The Makefile follows the platform service Makefiles' section layout (iam-org-membership: CONFIG, SETUP, GO BASICS, LINT, TESTS, BUILD, CI, COVERAGE, CLEAN); service-only sections (RUN, DOCKER, SCHEMA GOVERNANCE, swag) have no counterpart in a types library.
 
 ## Architecture
 
-Two packages with no edges between them, plus `pkg/dsl/dsltest`, which only tests import:
+Two packages with one edge — `pkg/dsl` imports `pkg/enums` (`stage.go`, `external.go`) — plus `pkg/dsl/dsltest`, which only tests import. `.go-arch-lint.yml` permits exactly `dsl → enums` and `dsltest → dsl`:
 
 ```mermaid
 graph LR
+    enums(["pkg/enums<br/>(leaf)"])
     dsl(["pkg/dsl"])
-    enums(["pkg/enums"])
-    dsltest(["pkg/dsl/dsltest"]) -.-> dsl
+    dsltest(["pkg/dsl/dsltest"])
+    dsl --> enums
+    dsltest --> dsl
 ```
+
+`ARCHITECTURE.md` holds the full picture (package model, produce/consume, `ExpandCalls` and `ExternalWaits` flows, data model, failure domains, threat model), its diagrams sourced from `docs/architecture/mermaid/*.mmd` and kept identical by `make docs-check`.
 
 - Every exported identifier has a doc comment (revive `exported` and `package-comments` are on in `.golangci.yml`); `make godoc` serves them.
 - `pkg/dsl` — the compiled-plan DSL (`CompiledCollaboration` → `CompiledPlan` → `DepartmentDef` → `StageDef` → `ExecutionPlan`/`ExecutionStep`) and `ExpandCalls`. Definition's BPMN compiler produces every field; Execution's workflow function consumes every field — the full contract, not a curated subset.

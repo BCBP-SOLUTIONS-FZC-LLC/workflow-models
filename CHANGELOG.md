@@ -1,9 +1,8 @@
 # Changelog
 
-All notable changes to `workflow-models` will be documented in this file.
+All notable changes to `workflow-models` are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) as [VERSIONING.md](./VERSIONING.md) applies it — the public contract is the Go API of `pkg/dsl`/`pkg/enums` **and** the JSON wire shape, so a `json:"..."` tag change is a major version.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+This is a library: a version is a git tag consumers `go get` (`…/workflow-models/v2` from `v2.0.0`), never a deployment. `[2.0.0]` is prepared and not yet tagged — the latest tag is `v2.0.0-rc.1`; `release.yml` publishes the section below as the release notes when `v2.0.0` is tagged on `main`. Each section lists what consumers must change; the *Known gaps* of the current section are the cross-repo items still open (LLD §13).
 
 ## [Unreleased]
 
@@ -37,11 +36,31 @@ A new major version at module path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-m
 - Go 1.26.9.
 - The root `go.mod` has no requirements: golangci-lint lives in its own `tools/` module (`make lint` runs it with `go tool -modfile=tools/go.mod`), so its ~200 requirements stay out of the module graph of every service that imports this library. Trivy's filesystem scan, the SBOM and the release source archive leave `tools/` out.
 - The reusable validate workflows receive only `CI_REPO_READ_TOKEN`, passed explicitly, and every checkout uses it with `github.token` as the fallback. The job ids are `build-image` and `smoke`; trivy-action caches its own database. The PR summary is written to the step summary too, does not fail on a fork's read-only token, and fails when change detection fails.
-- `make ci` runs every CI gate, `vuln-check` and `make coverage-gate` included; the pre-commit hook also runs `make vet`.
+- `VERSIONING.md` and `SECURITY.md` follow the platform services' structure: the public contract now covers JSON tags, the node-key and scope formats, `ExpandCalls`'s refusals and output, and the goldens, not only exported names; the release process, tag scheme, verification commands and a compatibility matrix are spelled out; the security scope names the sensitive areas (`ExpandCalls`, department binding, node keys, shared state, supply chain).
+- `README.md` follows the platform services' README structure (mental model, why, API overview with every function and wire type, input validation, architecture, integrating, local development, testing the contract locally, testing, configuration, security, observability, releases, CI, cross-service dependencies, out of scope, contributing). Its quick-start example used a department ID containing `/` and a non-ISO-8601 duration; the new one is compiled and run as part of this change.
+- `ARCHITECTURE.md` follows the platform services' architecture document (package model, dependency graph, produce/consume, `ExpandCalls` and `ExternalWaits` flows, data model, decode policy, failure domains, invariants, distribution, testing, consumer checklist, threat model), with nine diagrams under `docs/architecture/mermaid/` kept identical by `make docs-check` (Validate / Quality, new `docs.yml`). It no longer claims `pkg/dsl` and `pkg/enums` have no edge.
+- `make ci` runs every CI gate, `vuln-check` and `make coverage-gate` included; the pre-commit hook also runs `make vet`. The Makefile follows the platform service Makefiles' section layout and adds `make test-unit`, `make race`, `make test-fuzz` and a complete `make help`.
 
 ### Fixed
 
 - `ExternalWaits(nil)` returns nil instead of panicking.
+- Documentation that contradicted the code: `ARCHITECTURE.md`, `README.md` and `.claude/CLAUDE.md` said `pkg/dsl` and `pkg/enums` have no import edge (`pkg/dsl` imports `pkg/enums`); LLD §5.7 named Definition's task-limit code `BPMN_TASK_LIMIT_EXCEEDED` (it is `TASK_LIMIT_EXCEEDED`); the README's example used a department ID containing `/` and a non-ISO-8601 duration.
+
+### Known gaps
+
+- **Definition passes `0` to `ExpandCalls`** on its publish (`version_publish.go`) and module-contract (`module_contract.go`) paths, and is on `v1.2.0` at the pre-`/v2` path. Moving to `v2.0.0` it must pass a positive budget — through a port or configuration, since its `.go-arch-lint.yml` keeps `core/service` from importing `bpmn_compiler/validator` (LLD §8.3).
+- **The Execution Service does not import the module yet**; it takes `v2.0.0` from its first use.
+- **`develop` has no branch protection** — CI runs there but is advisory until org admins add the rules `main` has.
+- **Placeholder required checks** — `Build image (cache)`, `Lint Dockerfile` and `Smoke tests` are no-ops until org admins grant a Dockerfile-less-repository exemption.
+- **Dependabot stays off** by team decision (`dependabot.yml.disabled`); dependency and action bumps are manual.
+- **The design repo's published copy of the LLD** needs revs 2.20–2.24.
+
+### Current architecture notes
+
+- Two public packages with one edge (`pkg/dsl → pkg/enums`), plus the test-data package `pkg/dsl/dsltest`; the root `go.mod` has no requirements (`ARCHITECTURE.md`).
+- Definition stores collaborations unexpanded; both services run `ExpandCalls` with a positive budget, then key tasks by `NodeKey` and outside waits by `ExternalWaits`.
+- The goldens in `pkg/dsl/dsltest/testdata/` are written only by Definition's `TestGolden` from its real publish.
+- Coverage 98.4% against a 97% gate; `FuzzExpandCalls` ran 5 million inputs without a failure (2026-10-12).
 
 ## [1.2.0] - 2026-10-09
 

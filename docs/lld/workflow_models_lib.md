@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.24 | 2026-10-12 | **Architecture document and diagram set** (§5.7). `ARCHITECTURE.md` follows the platform services' architecture-document structure, with nine diagrams sourced from `docs/architecture/mermaid/` and kept identical by `make docs-check` (new `docs-mermaid-sync.sh`, run by `Validate / Quality` and the new `docs.yml`). It and the README had said the two packages have no edge; `pkg/dsl` imports `pkg/enums`, as `.go-arch-lint.yml` permits. §5.7 named Definition's task-limit code `BPMN_TASK_LIMIT_EXCEEDED`; it is `TASK_LIMIT_EXCEEDED`. No type or wire change. |
 | 2.23 | 2026-10-12 | **Fuzzing, examples and a nil-safe `ExternalWaits`** (§3, §5.3, §9.2). `ExternalWaits(nil)` returns nil, as `ExpandCalls(nil)` returns an error, instead of panicking. New `FuzzExpandCalls` pins that arbitrary input never panics, a successful expansion leaves no `CallPlan` step and the input is never modified; new godoc examples for `ExpandCalls` and `ExternalWaits`. No type or wire change. |
 | 2.22 | 2026-10-12 | **Document aligned with the code** (§4.1, §5.3). A field-by-field check of every exported type against the code found two omissions, both in the document: §4.1's table now lists `SchemaVersion` (`schema_version`) and names `CurrentSchemaVersion`, and §5.3 specifies `ExternalWait`'s fields and the order `ExternalWaits` returns them in. No type, wire or API change. |
 | 2.21 | 2026-10-12 | **`platform-models` dropped** (§13, Appendix A #1). IAM dropped the planned `platform-models` library without building it, so the naming collision referred to IAM is closed: `workflow-models` keeps its name and remains the one home of the compiled-plan DSL and its discriminators. No type, wire or API change. |
@@ -178,6 +179,7 @@ workflow-models/
 ├── .github/                        CI, release, scripts, templates (§10, §11)
 ├── .githooks/pre-commit           tidy-check, fmt-check, vet, lint
 ├── docs/lld/                       this document
+├── docs/architecture/              README.md (diagram index) + mermaid/*.mmd, embedded in ARCHITECTURE.md
 ├── .go-arch-lint.yml               package dependency rules (§3.2)
 ├── .golangci.yml                   lint configuration, doc comments enforced (§5.1)
 ├── Makefile                        every CI gate runs locally through `make ci` (§10.9)
@@ -517,7 +519,7 @@ Order: the main plan's departments in plan order — each stage's receive-task w
 | Error | Returned by | Condition | Caller action |
 | --- | --- | --- | --- |
 | `ErrNoStageBudget` (sentinel) | `ExpandCalls` | `maxStages <= 0` | Programming error: pass the compiler's stage budget. |
-| `ErrPlanTooLarge` (sentinel) | `ExpandCalls` | a plan holds more than `maxStages` stages and calls once expanded | Reject the plan; Definition maps it to `BPMN_TASK_LIMIT_EXCEEDED`. |
+| `ErrPlanTooLarge` (sentinel) | `ExpandCalls` | a plan holds more than `maxStages` stages and calls once expanded | Reject the plan; Definition maps it to `TASK_LIMIT_EXCEEDED` (`domain.BPMNErrTaskLimitExceeded`). |
 | `dsl: no collaboration to expand` | `ExpandCalls` | `c == nil` | Programming error. |
 | `dsl: two plans are named …` | `ExpandCalls` | duplicate `CompiledPlan.Name` | Reject the plan. |
 | `dsl: call … names plan …, which is not in the collaboration` / `… closes a call cycle …` | `ExpandCalls` | unknown called plan; a call cycle | Reject the plan. |
@@ -619,7 +621,7 @@ Each consumer, when it takes `v2.0.0`:
 | `pkg/dsl/stage_test.go` | `NodeKey`, `CreatesHumanTask` |
 | `pkg/dsl/iomapping_test.go` | `InputValue`, `OutputKey` |
 | `pkg/enums/enums_test.go` | `StageType` wire values; the allowlist has no empty or duplicate name and is returned as a copy |
-| `pkg/dsl/fuzz_test.go` | `FuzzExpandCalls`: arbitrary collaborations through `ExpandCalls` and `ExternalWaits` never panic, a successful expansion leaves no `CallPlan` step, and the input is never modified. `go test` replays the seeds (the three goldens, an empty and a self-calling collaboration); `go test -fuzz FuzzExpandCalls ./pkg/dsl` searches further (5 million inputs, no failure, 2026-10-12) |
+| `pkg/dsl/fuzz_test.go` | `FuzzExpandCalls`: arbitrary collaborations through `ExpandCalls` and `ExternalWaits` never panic, a successful expansion leaves no `CallPlan` step, and the input is never modified. `go test` replays the seeds (the three goldens, an empty and a self-calling collaboration); `make test-fuzz` (`FUZZTIME`, default 60s) searches further (5 million inputs, no failure, 2026-10-12) |
 | `pkg/dsl/example_test.go` | `ExampleExpandCalls`, `ExampleExternalWaits`: the godoc examples, their output checked as tests |
 
 ### 9.3 Golden plans — `pkg/dsl/dsltest`
@@ -665,6 +667,7 @@ The `.github/` directory follows `platform-pgcommon`'s, scoped to a library that
 | `workflows/validate-quality.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | The quality gate, §10.4 |
 | `workflows/validate-test.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | The test gate, §10.5 |
 | `workflows/changelog-check.yml` | pull request touching `pkg/**`, `go.mod`, `go.sum` | Requires a `CHANGELOG.md` change, §10.8 |
+| `workflows/docs.yml` | push and pull request touching `ARCHITECTURE.md` or `docs/architecture/**` | Architecture diagram sync on documentation-only changes, which `ci.yml` skips (not a required check) |
 | `workflows/release.yml` | push of a `v*.*.*` tag; `workflow_dispatch` with a tag | The release, §11.2 |
 
 Also under `.github/`: `CODEOWNERS` (every path, `.github/workflows/` and `pkg/` explicitly, to `@BCBP-SOLUTIONS-FZC-LLC/workflow`), the pull-request template, bug-report and feature-request issue templates, and `dependabot.yml.disabled` (Dependabot is off by team decision, §13).
@@ -720,6 +723,7 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 | Vet | `make vet` | `go vet` reports |
 | Lint | `make lint` (golangci-lint from `tools/`) | any linter reports, missing doc comments included |
 | CI script tests | `make ci-scripts-test` | a `detect-changes.sh` case regresses |
+| Architecture diagram sync | `make docs-check` | a `docs/architecture/mermaid/*.mmd` differs from its block in `ARCHITECTURE.md` |
 | Vulnerability check | `make vuln-check` (govulncheck `v1.1.4` over `./pkg/...`) | a reachable known vulnerability |
 
 ### 10.5 Validate / Test
@@ -750,7 +754,7 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 
 ### 10.9 Local parity
 
-`make ci` runs every gate of §10.4 and §10.5 in order — `tidy-check fmt-check vet lint arch-lint ci-scripts-test vuln-check test-ci coverage-gate build` — so a green `make ci` means a green pipeline. `make setup` downloads both modules and installs `.githooks/pre-commit`, which runs `tidy-check`, `fmt-check`, `vet` and `lint` on every commit.
+`make ci` runs every gate of §10.4 and §10.5 in order — `tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build` — so a green `make ci` means a green pipeline. `make setup` downloads both modules and installs `.githooks/pre-commit`, which runs `tidy-check`, `fmt-check`, `vet` and `lint` on every commit. The Makefile uses the platform service Makefiles' section layout (CONFIG, SETUP, GO BASICS, LINT, TESTS, BUILD, CI, COVERAGE, CLEAN); `make help` lists every target, including `test-unit`, `race` and `test-fuzz`.
 
 ### 10.10 Scripts
 
@@ -758,6 +762,7 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 | --- | --- | --- |
 | `detect-changes.sh` | `ci.yml` `changes` | docs-only decision (§10.3) |
 | `detect-changes_test.sh` | `make ci-scripts-test` | its 22 regression cases |
+| `docs-mermaid-sync.sh` | `validate-quality.yml`, `docs.yml`, `make docs-check` | every diagram embedded verbatim in `ARCHITECTURE.md` |
 | `coverage-gate.sh` | `validate-test.yml`, `make coverage-gate` | the 97% gate (§9.5) |
 | `arch-lint.sh` | `validate-test.yml`, `make arch-lint` | installs and runs go-arch-lint (§3.2) |
 | `api-compat.sh` | `ci.yml`, `release.yml`, `make api-compat` | apidiff against the last stable tag (§10.6, §11.2) |
