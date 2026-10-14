@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.31 | 2026-10-13 | **A shared branch-condition parser** (§2.1, §5.7, §5.8). `ParseCondition` and `Condition.Matches` define the one condition form a branch may carry, `[= ] field (=\|==\|!=) literal`, so Definition's validator and the Execution Service's gateway agree on it: the documented `= decision = "bid"` evaluates, a literal containing `==` is not mis-split, numbers compare as numbers, and any other form is refused at publish. `ErrInvalidCondition` is new. Additive: no type or wire change. `dsltest`'s flow-order golden carries `= decision = "review"`. Ships in the next minor release. |
 | 2.30 | 2026-10-13 | **`v2.0.2` released** (§1.2). A documentation release: revs 2.28–2.29's corrections and the reserved-field and `ExternalWaits` doc comments, with no behaviour, API or wire change. Consumers on `v2.0.1` need not upgrade. |
 | 2.29 | 2026-10-13 | **Release-integrity and governance gaps recorded** (§7.3, §9.3, §10.2, §11.2, §12, §13). A review of the repository's settings found: no ruleset protects the release tags (only `main` is covered), the GitHub releases are mutable, and `main`'s required code-owner approval rests on a two-member team. All are now open in §13 with their fixes; §7.3's "tags are never moved" is marked as policy rather than enforcement. §10.2 records the approval rule; §9.3 and the sign-off record that Definition's `TestGolden` reproduces the goldens against `v2.0.1`. The design-repo sync row is reopened for revs 2.28–2.29, and the `go 1.26.9` directive is noted. No type, wire or API change. |
 | 2.28 | 2026-10-13 | **Adoption status corrected; a reserved field marked** (§1.2, §4.4, §5.3, §8.2, §13). Rev 2.27 recorded both consumers as on `v2.0.0` and closed their register rows, but neither service's `main` imports the module: the adoptions are open pull requests (Definition #5, Execution #10), now pinning `v2.0.1` so Execution's outside-answer check has the boundary-path fix. The rows are reopened as in review. `ExecutionStep.MessagePaths` is marked reserved — the compiler never produces it and `ExternalWaits` does not read it. `ARCHITECTURE.md`'s outside-waits diagram now shows boundary-path waits before step waits, as the code returns them. No type, wire or API change. |
@@ -115,7 +116,7 @@ That doc made the original DSL-half decision (shared module, schema versioning, 
 
 - **The compiled-plan DSL** (`pkg/dsl`, §4.1–§4.5): every type Definition's compiler writes into a published version's compiled plan and Execution's workflow function reads back — the full contract, not a curated subset.
 - **The shared discriminators** (`pkg/enums`, §4.6): the `StageType` values carried in `StageDef.Type` and the Tier-1 BPMN element allowlist.
-- **The few pure functions both services must compute identically** (§5): `ExpandCalls`, `ExternalWaits`/`BoundaryWaitKey`, `NodeKey`, `StageDef.CreatesHumanTask`, `ExecutionStep.BoundarySteps`, `IOVar.InputValue`/`OutputKey` and `AllowedBPMNElements`. Each exists here because two copies, one per service, had already drifted or would.
+- **The few pure functions both services must compute identically** (§5): `ExpandCalls`, `ExternalWaits`/`BoundaryWaitKey`, `ParseCondition`/`Condition.Matches`, `NodeKey`, `StageDef.CreatesHumanTask`, `ExecutionStep.BoundarySteps`, `IOVar.InputValue`/`OutputKey` and `AllowedBPMNElements`. Each exists here because two copies, one per service, had already drifted or would.
 - **Golden plans** (`pkg/dsl/dsltest`, §9.3): the compiled collaborations both services test against.
 
 The library performs no I/O, holds no state and has no runtime: it is never deployed, only imported.
@@ -165,9 +166,11 @@ workflow-models/
 │   │   ├── iomapping.go            IOVar.InputValue, IOVar.OutputKey
 │   │   ├── expand.go               ExpandCalls, ErrPlanTooLarge, ErrNoStageBudget, CallScopeSeparator
 │   │   ├── external.go             ExternalWait, ExternalWaits, BoundaryWaitKey
+│   │   ├── condition.go            Condition, ParseCondition, Condition.Matches, ErrInvalidCondition
 │   │   ├── roundtrip_test.go       golden struct↔JSON drift test (package dsl_test)
 │   │   ├── expand_test.go          ExpandCalls behaviour (package dsl_test)
 │   │   ├── external_test.go        ExternalWaits / BoundaryWaitKey
+│   │   ├── condition_test.go       ParseCondition / Condition.Matches
 │   │   ├── stage_test.go           NodeKey / CreatesHumanTask
 │   │   ├── iomapping_test.go       InputValue / OutputKey
 │   │   ├── fuzz_test.go            FuzzExpandCalls (§9.2)
@@ -535,7 +538,19 @@ Order: the main plan's departments in plan order — each stage's receive-task w
 | `dsl: a call brings in department …` / `… a department with an empty id` | `ExpandCalls` | a cloned ID colliding with the caller's, or an empty department ID | Reject the plan. |
 | `dsl: plan …: a boundary … must name a target department or terminate, not both or neither` | `ExpandCalls` | a boundary anywhere in any plan setting both or neither of `TargetDept` and `Terminates` | Reject the plan. |
 
+| `ErrInvalidCondition` (sentinel, wrapped with the expression and the reason) | `ParseCondition` | an expression that is empty, whitespace-only, or not `[= ] field (=\|==\|!=) literal` | Reject the plan; Definition maps it to `INVALID_CONDITION_EXPRESSION`, the Execution Service fails the gateway. |
+
 No other exported function returns an error.
+
+### 5.8 `ParseCondition` / `Condition.Matches`
+
+A branch's `ExclusiveBranch.ConditionExpression` is one comparison of a field of the producing task's result with a literal:
+
+```text
+[=] field (= | == | !=) literal
+```
+
+`field` starts with a letter or underscore and continues with letters, digits, `_`, `.` or `-`. `literal` is a double-quoted string (the escapes are `\"` and `\\`), a number in JSON syntax (so not `NaN`, `Inf`, a hex float, `.5` or `5.`), or `true` or `false`. The leading `=` is the designer's expression marker. `ParseCondition` returns a `Condition`, or an error wrapping `ErrInvalidCondition` for anything else, including an empty or whitespace-only expression. `Condition.Matches(values)` is pure: a field absent from `values` or nil is unequal to every literal (`==` is false, `!=` is true); a number literal compares as a number against a decoded JSON number, an integer or a `json.Number`; a boolean literal matches only a boolean; a string literal compares with the text of the value. Definition's validator and the Execution Service's gateway both call it, so a condition that publishes is a condition that evaluates.
 
 ---
 

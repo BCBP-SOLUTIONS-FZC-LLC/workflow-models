@@ -6,6 +6,18 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-10-14
+
+Shipped first as `v2.1.0-rc.1`, which the Definition and Execution pull requests pin until the stable tag is cut on `main`. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
+
+### Added
+
+- `dsl.ParseCondition`, `dsl.Condition` (with `Matches`) and `dsl.ErrInvalidCondition`: the one branch-condition form, `[= ] field (=|==|!=) literal` with a string, number or boolean literal. Definition's validator refuses any other `ConditionExpression`, and the Execution Service's gateway evaluates with the same code, so a published condition always evaluates. A field absent from the result is unequal to every literal. Additive.
+
+### Changed
+
+- `dsltest`'s flow-order golden carries the condition `= decision = "review"`, the form the designer guide documents.
+
 ## [2.0.2] - 2026-10-13
 
 A documentation release: no behaviour, API or wire change (apidiff: none since `v2.0.1`; every JSON tag unchanged). `pkg/dsl` changes only in doc comments and gofmt alignment. Consumers on `v2.0.1` need not upgrade; `v2.0.2` carries the corrected godoc.

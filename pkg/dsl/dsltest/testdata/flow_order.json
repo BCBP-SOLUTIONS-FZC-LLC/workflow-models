@@ -140,7 +140,7 @@
                 "target_stage": "sub_workflow",
                 "target_node_id": "CA_Review",
                 "target_name": "Review",
-                "condition_expression": "decision == \"review\"",
+                "condition_expression": "= decision = \"review\"",
                 "steps": [
                   {
                     "call_plan": {
