@@ -2,7 +2,7 @@
 
 This document describes the internal structure, dependency rules, and the produce/consume data flows of `workflow-models`.
 
-`workflow-models` is a **private Go shared library** (`github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, Go 1.26.9) — never deployed, consumed by git tag through the Go module proxy — refining the compiled-plan contract between the Workflow subsystem's two services (LLD rev 2.31, `docs/lld/workflow_models_lib.md`, kept content-identical to the design repo's published copy). It carries every type that crosses the boundary between `workflow-definition-service` (producer: the BPMN compiler writes every field) and the Execution Service (consumer: the workflow function reads every field), the discriminators both need, and the few pure functions both must compute identically.
+`workflow-models` is a **private Go shared library** (`github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`, Go 1.26.9) — never deployed, consumed by git tag through the Go module proxy — refining the compiled-plan contract between the Workflow subsystem's two services (LLD rev 2.32, `docs/lld/workflow_models_lib.md`, kept content-identical to the design repo's published copy). It carries every type that crosses the boundary between `workflow-definition-service` (producer: the BPMN compiler writes every field) and the Execution Service (consumer: the workflow function reads every field), the discriminators both need, and the few pure functions both must compute identically.
 
 The module is **passive**: two packages of JSON-tagged structs and pure functions, plus a test-data package. It performs no I/O, holds no state and no secrets, opens no connection and has no runtime, no binary and no image. Its root `go.mod` has **no requirements**.
 

@@ -74,7 +74,7 @@ Definition stores collaborations **unexpanded** (calls stay `CallPlanStep`s); bo
 
 | Document | Holds |
 | --- | --- |
-| `docs/lld/workflow_models_lib.md` | **The authoritative source** (rev 2.31), iam-LLD format: §4 types, §5 API and error taxonomy, §6 decode policy, §7 versioning, §8 consumer integration, §9 testing, §10 CI, §11 release, §13 open items, Appendix A decisions, Appendix B old→new section map. In-repo copy of the design repo's; keep them content-identical |
+| `docs/lld/workflow_models_lib.md` | **The authoritative source** (rev 2.32), iam-LLD format: §4 types, §5 API and error taxonomy, §6 decode policy, §7 versioning, §8 consumer integration, §9 testing, §10 CI, §11 release, §13 open items, Appendix A decisions, Appendix B old→new section map. In-repo copy of the design repo's; keep them content-identical |
 | `ARCHITECTURE.md` | iam-architecture format: package model, flows, data model, failure domains, invariants, threat model. Its nine diagrams are sourced from `docs/architecture/mermaid/*.mmd` (index: `docs/architecture/README.md`) — edit the `.mmd`, copy it into its block; `make docs-check` fails on any difference. Never use Mermaid keywords (`call`, `end`, `click`, `style`, `class`, `default`) as node IDs |
 | `README.md` | iam-README format: mental model, API overview (every function and wire type), input validation, integrating, local development, CI, cross-service dependencies |
 | `VERSIONING.md` / `CHANGELOG.md` / `SECURITY.md` / `CONTRIBUTING.md` | Contract and release process / per-version history with Known gaps / reporting and sensitive areas / PR checklist |
