@@ -1,0 +1,2 @@
+# <kind> <repo path> <design path>; see scripts/design-sync-check.sh
+lld docs/lld/workflow_models_lib.md LLD/workflow_models_lib.md

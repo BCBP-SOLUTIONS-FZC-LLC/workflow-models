@@ -6,6 +6,10 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+### Added
+
+- A check that the documents this repository keeps in the design repository still match their copies there: `make design-sync-check` (`DESIGN_DIR` reads a local checkout, otherwise `GH_TOKEN` reads `Haroon-BCBP/design`) compares the pairs listed in `scripts/design-sync.manifest`, and `make design-sync-check-test` tests the script. The CI step runs when `DESIGN_REPO_TOKEN` is set and says so when it is not.
+
 ## [2.1.0] - 2026-10-14
 
 Shipped first as `v2.1.0-rc.1`, which the Definition and Execution pull requests pin until the stable tag is cut on `main`. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
