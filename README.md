@@ -4,8 +4,8 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
-**Design:** LLD rev 2.25 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
-**Status:** `v2.1.0-rc.1` is the release candidate that adds the shared branch-condition parser (CHANGELOG `[2.1.0]`); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. Definition and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (LLD §13).
+**Design:** LLD rev 2.31 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
+**Status:** `v2.1.0-rc.2` is the release candidate that adds the shared branch-condition parser (CHANGELOG `[2.1.0]`; `rc.1` is the same code without the design-sync check; both tags are on `feat/condition-grammar`, the stable tag follows the merge to `main`); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. Definition and the Execution Service pin `v2.1.0-rc.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (LLD §13).
 
 ---
 
@@ -293,7 +293,8 @@ make ci      # every CI gate, locally
 | `make coverage-gate` | Fail if `coverage.out` is below 97% (the CI gate) |
 | `make build` | Compile-check every package — no binary ships |
 | `make cover` / `make cover-func` | Coverage HTML report / per-function summary |
-| `make ci` | Every CI gate: tidy-check, fmt-check, vet, lint, arch-lint, ci-scripts-test, docs-check, vuln-check, test-ci, coverage-gate, build |
+| `make design-sync-check` / `make design-sync-check-test` | Fail when a document kept here and in the design repository differs (`DESIGN_DIR=<checkout>`, or `GH_TOKEN` reads `Haroon-BCBP/design`); CI skips the check with a notice until the `DESIGN_REPO_TOKEN` secret exists |
+| `make ci` | Every CI gate: design-sync-check-test, tidy-check, fmt-check, vet, lint, arch-lint, ci-scripts-test, docs-check, vuln-check, test-ci, coverage-gate, build |
 | `make godoc` | Serve the package docs and examples via pkgsite at `http://localhost:8080` |
 | `make help` | Every target with a one-line description |
 | `make clean` | Remove coverage artefacts |
@@ -523,8 +524,8 @@ The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smo
 
 | Importer | Packages used | Version today | Purpose |
 |---|---|---|---|
-| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.0.1` in PR #5 (`feat/service`, unmerged) | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
-| **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.0.1` in PR #10 (`feat/service`, unmerged) | Decode, expand and run plans; key tasks and outside waits |
+| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.1.0-rc.1` in PR #5 (`feat/service`, unmerged) | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
+| **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.1.0-rc.1` in PR #10 (`feat/service`, unmerged) | Decode, expand and run plans; key tasks and outside waits |
 
 Both pull requests pass `domain.MaxPlanStages` (1000) to every `ExpandCalls`; neither service's `main` imports the module until they merge (LLD §8.3, §13).
 

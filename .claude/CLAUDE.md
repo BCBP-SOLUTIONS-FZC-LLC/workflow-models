@@ -16,15 +16,15 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 
 ## Current Status
 
-- **Release:** `v2.1.0-rc.1` is the release candidate that adds the shared branch-condition parser (CHANGELOG `[2.1.0]`, the stable tag is cut on `main` after merge); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. All work branches from `main`; there is no `develop`.
-- **Consumers:** `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet. A zero budget is refused (`ErrNoStageBudget`). Verify with `gh api repos/BCBP-SOLUTIONS-FZC-LLC/<repo>/contents/go.mod` before claiming a service is on a version.
-- **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): the two consumer adoptions are in review (Definition #5, Execution #10 — both already on `v2.0.1`); open — no ruleset protects the release tags (`refs/tags/v*`) and the GitHub releases are mutable, and `main`'s code-owner approval rests on a two-member team (you cannot approve your own PR); the design repo's LLD copy needs revs 2.28–2.29; two no-op required checks await an org exemption; Dependabot is off by team decision.
+- **Release:** `v2.1.0-rc.2` is the release candidate that adds the shared branch-condition parser (CHANGELOG `[2.1.0]`; `rc.1` is the same code without the design-sync check; both tags are on `feat/condition-grammar`, the stable tag is cut on `main` after merge); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. All work branches from `main`; there is no `develop`.
+- **Consumers:** `workflow-definition-service` and the Execution Service pin `v2.1.0-rc.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet. A zero budget is refused (`ErrNoStageBudget`). Verify with `gh api repos/BCBP-SOLUTIONS-FZC-LLC/<repo>/contents/go.mod` before claiming a service is on a version.
+- **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): the two consumer adoptions are in review (Definition #5, Execution #10 — both on `v2.1.0-rc.1`); open — no ruleset protects the release tags (`refs/tags/v*`) and the GitHub releases are mutable, and `main`'s code-owner approval rests on a two-member team (you cannot approve your own PR); two no-op required checks await an org exemption; Dependabot is off by team decision.
 
 ## Common Commands
 
 ```bash
 make setup           # go mod download (root + tools/) and install the pre-commit hook — no .env, no runtime config
-make ci              # every CI gate: tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build
+make ci              # every CI gate: design-sync-check-test tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build
 make help            # every target with a one-line description
 
 make tidy / tidy-check     # go mod tidy for root + tools/ / fail if either is not tidy
@@ -33,6 +33,7 @@ make vet                   # go vet ./...
 make lint                  # golangci-lint from tools/ (go tool -modfile=tools/go.mod) — doc comments enforced
 make arch-lint             # go-arch-lint v1.19.0 against .go-arch-lint.yml
 make ci-scripts-test       # detect-changes.sh regression tests (22 cases)
+make design-sync-check     # documents kept in the design repository equal their copies (DESIGN_DIR=<checkout>, or GH_TOKEN reads Haroon-BCBP/design; CI skips it with a notice until DESIGN_REPO_TOKEN exists); design-sync-check-test is its own test
 make docs-check            # ARCHITECTURE.md embeds every docs/architecture/mermaid/*.mmd verbatim
 make api-compat            # apidiff vs the last stable tag; API_NEW_VERSION=vX.Y.Z makes it blocking (release)
 make mod-verify            # go mod verify, root + tools/
@@ -73,7 +74,7 @@ Definition stores collaborations **unexpanded** (calls stay `CallPlanStep`s); bo
 
 | Document | Holds |
 | --- | --- |
-| `docs/lld/workflow_models_lib.md` | **The authoritative source** (rev 2.25), iam-LLD format: §4 types, §5 API and error taxonomy, §6 decode policy, §7 versioning, §8 consumer integration, §9 testing, §10 CI, §11 release, §13 open items, Appendix A decisions, Appendix B old→new section map. In-repo copy of the design repo's; keep them content-identical |
+| `docs/lld/workflow_models_lib.md` | **The authoritative source** (rev 2.31), iam-LLD format: §4 types, §5 API and error taxonomy, §6 decode policy, §7 versioning, §8 consumer integration, §9 testing, §10 CI, §11 release, §13 open items, Appendix A decisions, Appendix B old→new section map. In-repo copy of the design repo's; keep them content-identical |
 | `ARCHITECTURE.md` | iam-architecture format: package model, flows, data model, failure domains, invariants, threat model. Its nine diagrams are sourced from `docs/architecture/mermaid/*.mmd` (index: `docs/architecture/README.md`) — edit the `.mmd`, copy it into its block; `make docs-check` fails on any difference. Never use Mermaid keywords (`call`, `end`, `click`, `style`, `class`, `default`) as node IDs |
 | `README.md` | iam-README format: mental model, API overview (every function and wire type), input validation, integrating, local development, CI, cross-service dependencies |
 | `VERSIONING.md` / `CHANGELOG.md` / `SECURITY.md` / `CONTRIBUTING.md` | Contract and release process / per-version history with Known gaps / reporting and sensitive areas / PR checklist |

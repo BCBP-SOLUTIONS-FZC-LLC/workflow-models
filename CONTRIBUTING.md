@@ -62,7 +62,7 @@ package, using the black-box `dsl_test` package name).
 
 ## Before opening a PR
 
-- [ ] `make ci` passes locally (`tidy-check fmt-check vet lint arch-lint ci-scripts-test vuln-check test-ci coverage-gate build`, the same gates as CI)
+- [ ] `make ci` passes locally (`design-sync-check-test tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build`, the same gates as CI)
 - [ ] Golden round-trip fixtures updated for any struct/field change
 - [ ] `CHANGELOG.md` `[Unreleased]` section updated
 - [ ] New exported identifiers have godoc comments (enforced by `make lint`: revive `exported` and `package-comments`)
