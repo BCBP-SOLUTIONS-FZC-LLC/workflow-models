@@ -16,7 +16,7 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 
 ## Current Status
 
-- **Release:** `v2.1.0-rc.2` is the release candidate that adds the shared branch-condition parser (CHANGELOG `[2.1.0]`; `rc.1` is the same code without the design-sync check; both tags are on `feat/condition-grammar`, the stable tag is cut on `main` after merge); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. All work branches from `main`; there is no `develop`.
+- **Release:** `v2.1.0-rc.1` is the latest functional tag and the one both services pin: the release candidate that adds the shared branch-condition parser (CHANGELOG `[2.1.0]`; `rc.2` is the same code plus the design-sync check and is not pinned; both tags are on `feat/condition-grammar`, the stable tag is cut on `main` after merge); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. All work branches from `main`; there is no `develop`.
 - **Consumers:** `workflow-definition-service` and the Execution Service pin `v2.1.0-rc.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet. A zero budget is refused (`ErrNoStageBudget`). Verify with `gh api repos/BCBP-SOLUTIONS-FZC-LLC/<repo>/contents/go.mod` before claiming a service is on a version.
 - **Open items** (LLD §13, CHANGELOG `[2.0.0]` Known gaps): the two consumer adoptions are in review (Definition #5, Execution #10 — both on `v2.1.0-rc.1`); open — no ruleset protects the release tags (`refs/tags/v*`) and the GitHub releases are mutable, and `main`'s code-owner approval rests on a two-member team (you cannot approve your own PR); two no-op required checks await an org exemption; Dependabot is off by team decision.
 
@@ -33,7 +33,7 @@ make vet                   # go vet ./...
 make lint                  # golangci-lint from tools/ (go tool -modfile=tools/go.mod) — doc comments enforced
 make arch-lint             # go-arch-lint v1.19.0 against .go-arch-lint.yml
 make ci-scripts-test       # detect-changes.sh regression tests (22 cases)
-make design-sync-check     # documents kept in the design repository equal their copies (DESIGN_DIR=<checkout>, or GH_TOKEN reads Haroon-BCBP/design; CI skips it with a notice until DESIGN_REPO_TOKEN exists); design-sync-check-test is its own test
+make design-sync-check     # documents kept in the design repository equal their copies (DESIGN_DIR=<checkout>, or GH_TOKEN reads Haroon-BCBP/design; local only, CI does not read the personal design repository); design-sync-check-test is its own test
 make docs-check            # ARCHITECTURE.md embeds every docs/architecture/mermaid/*.mmd verbatim
 make api-compat            # apidiff vs the last stable tag; API_NEW_VERSION=vX.Y.Z makes it blocking (release)
 make mod-verify            # go mod verify, root + tools/
