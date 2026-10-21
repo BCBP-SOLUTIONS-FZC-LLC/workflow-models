@@ -47,7 +47,9 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 
 | Version | Status | Module path | Go | Supported until |
 |---------|--------|-------------|----|-----------------|
-| `v2.0.2` | Released (CHANGELOG `[2.0.2]`) — documentation only | `…/workflow-models/v2` | `1.26.9+` | Latest |
+| `v2.1.0` | Released (CHANGELOG `[2.1.0]`) — the shared branch-condition parser and role levels in the goldens | `…/workflow-models/v2` | `1.26.9+` | Latest |
+| `v2.1.0-rc.1` to `rc.3` | Release candidates of `v2.1.0` — pinned by both consumer PRs (`rc.3`) | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.1.0` |
+| `v2.0.2` | Released (CHANGELOG `[2.0.2]`) — documentation only | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.1.0` |
 | `v2.0.1` | Released (CHANGELOG `[2.0.1]`) — pinned by both consumer PRs | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.2` (same code) |
 | `v2.0.0` | Released (CHANGELOG `[2.0.0]`) | `…/workflow-models/v2` | `1.26.9+` | Latest major |
 | `v2.0.0-rc.1` | Release candidate | `…/workflow-models/v2` | `1.26.9+` | Superseded by `v2.0.0` |
@@ -58,7 +60,7 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 Before a consumer takes `v2.0.0` or later, resolve these cross-repo items (LLD §8.3, §13):
 
 - **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition and the Execution Service both do (`domain.MaxPlanStages`, 1000).
-- **Adoption is in review**: Definition (PR #5) and the Execution Service (PR #10) pin `v2.0.1` at the `/v2` path on unmerged `feat/service` branches; neither service's `main` imports the module yet.
+- **Adoption is in review**: Definition (PR #5) and the Execution Service (PR #10) pin `v2.1.0-rc.3` (the code of `v2.1.0`) at the `/v2` path on unmerged `feat/service` branches; neither service's `main` imports the module yet.
 
 Update this table with each stable tag. When a new major line ships, the previous major receives security fixes only for six months (`SECURITY.md`).
 

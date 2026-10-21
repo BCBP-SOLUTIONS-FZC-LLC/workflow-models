@@ -10,7 +10,7 @@
 | Library | `workflow-models` (shared compiled-plan DSL and discriminators) |
 | Go module | `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` (Go 1.26.9) |
 | Packages | `pkg/dsl`, `pkg/dsl/dsltest` (test data), `pkg/enums` |
-| Status | `v2.0.2` is the latest stable release; `v2.1.0-rc.3` (the shared branch-condition parser, with department role levels in the goldens) is the candidate both services pin (§1.2) |
+| Status | `v2.1.0` is the latest release (the shared branch-condition parser and department role levels in the goldens); both services pin `v2.1.0-rc.3`, its code (§1.2) |
 | Producer | `workflow-definition-service` (BPMN compiler) |
 | Consumer | Execution Service (`workflow-execution-service`) |
 | Supersedes | `compiled_plan_contract.md` (`platform-workflow-dsl`) (§1.5) |
@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
 | 2.33 | 2026-10-21 | **The goldens carry department role levels** (§1.2, §9.3, header). Every human task in the three golden plans has `preparator`, `reviewer` or `approver` as its role, where they carried `engineering`, `ops` and `checker`: the services refuse any other role, because Org & Membership accepts only those three levels. Only `role` values change; no type, behaviour or wire change. The services pin `v2.1.0-rc.3`. |
 | 2.32 | 2026-10-19 | **Status follows the tags** (header, §1.2, §13). The status named `v2.0.2` as the latest tag and `v2.0.1` as the consumers' pin; the services pin `v2.1.0-rc.1`, the candidate that carries rev 2.31, and `v2.1.0-rc.2` adds only a design-copy check. No type, behaviour or wire change. |
 | 2.31 | 2026-10-13 | **A shared branch-condition parser** (§2.1, §5.7, §5.8). `ParseCondition` and `Condition.Matches` define the one condition form a branch may carry, `[= ] field (=\|==\|!=) literal`, so Definition's validator and the Execution Service's gateway agree on it: the documented `= decision = "bid"` evaluates, a literal containing `==` is not mis-split, numbers compare as numbers, and any other form is refused at publish. `ErrInvalidCondition` is new. Additive: no type or wire change. `dsltest`'s flow-order golden carries `= decision = "review"`. Ships in the next minor release. |
@@ -96,7 +97,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest stable release is `v2.0.2` — documentation only, the same code as `v2.0.1` — tagged on `main` (§11.2). `v2.1.0-rc.1` adds the shared branch-condition parser and is tagged on `feat/condition-grammar-and-role-levels`, as are `v2.1.0-rc.2` (the same code plus a design-copy check) and `v2.1.0-rc.3` (the goldens carry department role levels); the stable `v2.1.0` is cut on `main` after that branch merges. All other work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.1.0-rc.3` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.1.0`, tagged on `main` (§11.2). It adds the shared branch-condition parser (`v2.1.0-rc.1`), a design-copy check (`v2.1.0-rc.2`) and department role levels in the goldens (`v2.1.0-rc.3`) over `v2.0.2`, with no type or wire change. All other work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.1.0-rc.3`, the code of `v2.1.0`, and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
 
 ### 1.3 Relationship to the internal HTTP contracts
 

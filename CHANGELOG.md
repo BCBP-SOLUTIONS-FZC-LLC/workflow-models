@@ -6,9 +6,9 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
-## [2.1.0] - 2026-10-14
+## [2.1.0] - 2026-10-21
 
-Shipped first as `v2.1.0-rc.1` (2026-10-14), which the Definition and Execution pull requests pin; `v2.1.0-rc.2` is the same code plus the design-sync check below, and `v2.1.0-rc.3` the same plus the role levels in the goldens. The three tags are on `feat/condition-grammar-and-role-levels`; the stable tag is cut on `main` after the merge, and this section's date moves to that day. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
+Shipped first as `v2.1.0-rc.1` (2026-10-14); `v2.1.0-rc.2` is the same code plus the design-sync check below, and `v2.1.0-rc.3` (2026-10-21) the same plus the role levels in the goldens. The release folds the three: the Definition and Execution pull requests pin `v2.1.0-rc.3`, whose code is this release's. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
 
 ### Added
 

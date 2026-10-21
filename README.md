@@ -5,7 +5,7 @@ The shared compiled-plan contract of the Workflow subsystem — the **single def
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models`
 **Module:** `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` · Go 1.26.9 · private module · a passive library: no runtime, no I/O, no binary, no image, no dependencies — consumed by git tag through the Go module proxy
 **Design:** LLD rev 2.32 (`docs/lld/workflow_models_lib.md`, content-identical to the design repo's published copy) — the authoritative source; this README, `ARCHITECTURE.md` and the doc comments follow it.
-**Status:** `v2.1.0-rc.3` is the latest functional tag and the one both services pin: the release candidate that adds the shared branch-condition parser and gives the goldens department role levels (CHANGELOG `[2.1.0]`; `rc.1` is the parser alone and `rc.2` adds the design-sync check; the three tags are on `feat/condition-grammar-and-role-levels`, the stable tag follows the merge to `main`); `v2.0.2` is the latest stable release (CHANGELOG `[2.0.2]`, documentation only — same code as `v2.0.1`), tagged on `main`. Definition and the Execution Service pin `v2.1.0-rc.3` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (LLD §13).
+**Status:** `v2.1.0` is the latest release (CHANGELOG `[2.1.0]`): the shared branch-condition parser, the design-sync check and department role levels in the goldens, additive over `v2.0.2`; tagged on `main`. Definition and the Execution Service pin `v2.1.0-rc.3`, the same code, and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (LLD §13).
 
 ---
 
@@ -524,8 +524,8 @@ The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smo
 
 | Importer | Packages used | Version today | Purpose |
 |---|---|---|---|
-| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.1.0-rc.1` in PR #5 (`feat/service`, unmerged) | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
-| **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.1.0-rc.1` in PR #10 (`feat/service`, unmerged) | Decode, expand and run plans; key tasks and outside waits |
+| **workflow-definition-service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.1.0-rc.3` in PR #5 (`feat/service`, unmerged) | Compile BPMN into the DSL; `ExpandCalls`, `NodeKey`, `ExternalWaits` for node reads and stage counting; the BPMN allowlist; write the goldens |
+| **Execution Service** | `pkg/dsl`, `pkg/enums`; `dsltest` in tests | `v2.1.0-rc.3` in PR #10 (`feat/service`, unmerged) | Decode, expand and run plans; key tasks and outside waits |
 
 Both pull requests pass `domain.MaxPlanStages` (1000) to every `ExpandCalls`; neither service's `main` imports the module until they merge (LLD §8.3, §13).
 
