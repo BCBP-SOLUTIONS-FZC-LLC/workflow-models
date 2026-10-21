@@ -62,7 +62,7 @@
               "activity": "ReviewActivity",
               "node_id": "Check_Task",
               "name": "Check",
-              "role": "checker"
+              "role": "approver"
             }
           ]
         }

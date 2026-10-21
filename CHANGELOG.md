@@ -8,7 +8,7 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [2.1.0] - 2026-10-14
 
-Shipped first as `v2.1.0-rc.1` (2026-10-14), which the Definition and Execution pull requests pin; `v2.1.0-rc.2` is the same code plus the design-sync check below. Both tags are on `feat/condition-grammar`; the stable tag is cut on `main` after the merge, and this section's date moves to that day. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
+Shipped first as `v2.1.0-rc.1` (2026-10-14), which the Definition and Execution pull requests pin; `v2.1.0-rc.2` is the same code plus the design-sync check below, and `v2.1.0-rc.3` the same plus the role levels in the goldens. The three tags are on `feat/condition-grammar-and-role-levels`; the stable tag is cut on `main` after the merge, and this section's date moves to that day. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
 
 ### Added
 
@@ -18,6 +18,7 @@ Shipped first as `v2.1.0-rc.1` (2026-10-14), which the Definition and Execution 
 ### Changed
 
 - `dsltest`'s flow-order golden carries the condition `= decision = "review"`, the form the designer guide documents.
+- The three golden plans give every human task a department role level, `preparator`, `reviewer` or `approver`, where they carried `engineering`, `ops` and `checker`; the services accept no other role (LLD rev 2.33). Only `role` values change.
 
 ## [2.0.2] - 2026-10-13
 
