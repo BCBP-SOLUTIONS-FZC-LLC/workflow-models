@@ -10,7 +10,7 @@
 | Library | `workflow-models` (shared compiled-plan DSL and discriminators) |
 | Go module | `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` (Go 1.26.9) |
 | Packages | `pkg/dsl`, `pkg/dsl/dsltest` (test data), `pkg/enums` |
-| Status | `v2.0.2` released (documentation only; same code as `v2.0.1`); latest tag `v2.0.2` (§1.2) |
+| Status | `v2.1.0` is the latest release (the shared branch-condition parser and department role levels in the goldens); both services pin `v2.1.0-rc.3`, its code (§1.2) |
 | Producer | `workflow-definition-service` (BPMN compiler) |
 | Consumer | Execution Service (`workflow-execution-service`) |
 | Supersedes | `compiled_plan_contract.md` (`platform-workflow-dsl`) (§1.5) |
@@ -24,6 +24,10 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
+| 2.33 | 2026-10-21 | **The goldens carry department role levels** (§1.2, §9.3, header). Every human task in the three golden plans has `preparator`, `reviewer` or `approver` as its role, where they carried `engineering`, `ops` and `checker`: the services refuse any other role, because Org & Membership accepts only those three levels. Only `role` values change; no type, behaviour or wire change. The services pin `v2.1.0-rc.3`. |
+| 2.32 | 2026-10-19 | **Status follows the tags** (header, §1.2, §13). The status named `v2.0.2` as the latest tag and `v2.0.1` as the consumers' pin; the services pin `v2.1.0-rc.1`, the candidate that carries rev 2.31, and `v2.1.0-rc.2` adds only a design-copy check. No type, behaviour or wire change. |
+| 2.31 | 2026-10-13 | **A shared branch-condition parser** (§2.1, §5.7, §5.8). `ParseCondition` and `Condition.Matches` define the one condition form a branch may carry, `[= ] field (=\|==\|!=) literal`, so Definition's validator and the Execution Service's gateway agree on it: the documented `= decision = "bid"` evaluates, a literal containing `==` is not mis-split, numbers compare as numbers, and any other form is refused at publish. `ErrInvalidCondition` is new. Additive: no type or wire change. `dsltest`'s flow-order golden carries `= decision = "review"`. Ships in the next minor release. |
 | 2.30 | 2026-10-13 | **`v2.0.2` released** (§1.2). A documentation release: revs 2.28–2.29's corrections and the reserved-field and `ExternalWaits` doc comments, with no behaviour, API or wire change. Consumers on `v2.0.1` need not upgrade. |
 | 2.29 | 2026-10-13 | **Release-integrity and governance gaps recorded** (§7.3, §9.3, §10.2, §11.2, §12, §13). A review of the repository's settings found: no ruleset protects the release tags (only `main` is covered), the GitHub releases are mutable, and `main`'s required code-owner approval rests on a two-member team. All are now open in §13 with their fixes; §7.3's "tags are never moved" is marked as policy rather than enforcement. §10.2 records the approval rule; §9.3 and the sign-off record that Definition's `TestGolden` reproduces the goldens against `v2.0.1`. The design-repo sync row is reopened for revs 2.28–2.29, and the `go 1.26.9` directive is noted. No type, wire or API change. |
 | 2.28 | 2026-10-13 | **Adoption status corrected; a reserved field marked** (§1.2, §4.4, §5.3, §8.2, §13). Rev 2.27 recorded both consumers as on `v2.0.0` and closed their register rows, but neither service's `main` imports the module: the adoptions are open pull requests (Definition #5, Execution #10), now pinning `v2.0.1` so Execution's outside-answer check has the boundary-path fix. The rows are reopened as in review. `ExecutionStep.MessagePaths` is marked reserved — the compiler never produces it and `ExternalWaits` does not read it. `ARCHITECTURE.md`'s outside-waits diagram now shows boundary-path waits before step waits, as the code returns them. No type, wire or API change. |
@@ -93,7 +97,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.0.2` — documentation only, the same code as `v2.0.1` — tagged on `main` (§11.2). All work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.1.0`, tagged on `main` (§11.2). It adds the shared branch-condition parser (`v2.1.0-rc.1`), a design-copy check (`v2.1.0-rc.2`) and department role levels in the goldens (`v2.1.0-rc.3`) over `v2.0.2`, with no type or wire change. All other work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.1.0-rc.3`, the code of `v2.1.0`, and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -115,7 +119,7 @@ That doc made the original DSL-half decision (shared module, schema versioning, 
 
 - **The compiled-plan DSL** (`pkg/dsl`, §4.1–§4.5): every type Definition's compiler writes into a published version's compiled plan and Execution's workflow function reads back — the full contract, not a curated subset.
 - **The shared discriminators** (`pkg/enums`, §4.6): the `StageType` values carried in `StageDef.Type` and the Tier-1 BPMN element allowlist.
-- **The few pure functions both services must compute identically** (§5): `ExpandCalls`, `ExternalWaits`/`BoundaryWaitKey`, `NodeKey`, `StageDef.CreatesHumanTask`, `ExecutionStep.BoundarySteps`, `IOVar.InputValue`/`OutputKey` and `AllowedBPMNElements`. Each exists here because two copies, one per service, had already drifted or would.
+- **The few pure functions both services must compute identically** (§5): `ExpandCalls`, `ExternalWaits`/`BoundaryWaitKey`, `ParseCondition`/`Condition.Matches`, `NodeKey`, `StageDef.CreatesHumanTask`, `ExecutionStep.BoundarySteps`, `IOVar.InputValue`/`OutputKey` and `AllowedBPMNElements`. Each exists here because two copies, one per service, had already drifted or would.
 - **Golden plans** (`pkg/dsl/dsltest`, §9.3): the compiled collaborations both services test against.
 
 The library performs no I/O, holds no state and has no runtime: it is never deployed, only imported.
@@ -165,9 +169,11 @@ workflow-models/
 │   │   ├── iomapping.go            IOVar.InputValue, IOVar.OutputKey
 │   │   ├── expand.go               ExpandCalls, ErrPlanTooLarge, ErrNoStageBudget, CallScopeSeparator
 │   │   ├── external.go             ExternalWait, ExternalWaits, BoundaryWaitKey
+│   │   ├── condition.go            Condition, ParseCondition, Condition.Matches, ErrInvalidCondition
 │   │   ├── roundtrip_test.go       golden struct↔JSON drift test (package dsl_test)
 │   │   ├── expand_test.go          ExpandCalls behaviour (package dsl_test)
 │   │   ├── external_test.go        ExternalWaits / BoundaryWaitKey
+│   │   ├── condition_test.go       ParseCondition / Condition.Matches
 │   │   ├── stage_test.go           NodeKey / CreatesHumanTask
 │   │   ├── iomapping_test.go       InputValue / OutputKey
 │   │   ├── fuzz_test.go            FuzzExpandCalls (§9.2)
@@ -535,7 +541,19 @@ Order: the main plan's departments in plan order — each stage's receive-task w
 | `dsl: a call brings in department …` / `… a department with an empty id` | `ExpandCalls` | a cloned ID colliding with the caller's, or an empty department ID | Reject the plan. |
 | `dsl: plan …: a boundary … must name a target department or terminate, not both or neither` | `ExpandCalls` | a boundary anywhere in any plan setting both or neither of `TargetDept` and `Terminates` | Reject the plan. |
 
+| `ErrInvalidCondition` (sentinel, wrapped with the expression and the reason) | `ParseCondition` | an expression that is empty, whitespace-only, or not `[= ] field (=\|==\|!=) literal` | Reject the plan; Definition maps it to `INVALID_CONDITION_EXPRESSION`, the Execution Service fails the gateway. |
+
 No other exported function returns an error.
+
+### 5.8 `ParseCondition` / `Condition.Matches`
+
+A branch's `ExclusiveBranch.ConditionExpression` is one comparison of a field of the producing task's result with a literal:
+
+```text
+[=] field (= | == | !=) literal
+```
+
+`field` starts with a letter or underscore and continues with letters, digits, `_`, `.` or `-`. `literal` is a double-quoted string (the escapes are `\"` and `\\`), a number in JSON syntax (so not `NaN`, `Inf`, a hex float, `.5` or `5.`), or `true` or `false`. The leading `=` is the designer's expression marker. `ParseCondition` returns a `Condition`, or an error wrapping `ErrInvalidCondition` for anything else, including an empty or whitespace-only expression. `Condition.Matches(values)` is pure: a field absent from `values` or nil is unequal to every literal (`==` is false, `!=` is true); a number literal compares as a number against a decoded JSON number, an integer or a `json.Number`; a boolean literal matches only a boolean; a string literal compares with the text of the value. Definition's validator and the Execution Service's gateway both call it, so a condition that publishes is a condition that evaluates.
 
 ---
 
@@ -640,6 +658,7 @@ Each consumer, when it takes `v2.0.0`:
 - **`LibraryCallBoundaries() []byte`** is a workflow, `Golden Boundaries`, with one lane running `Process_Review` twice: `CA_Timer` with an interrupting P5D timer boundary, then a send task delivering message `withdraw`, then `CA_Message` with an interrupting message boundary on `withdraw`. Both boundaries lead straight to an end event, so they terminate. The workflow's `withdraw` and the module's `review-recalled` share a message id in their own documents and stay distinct. The file is `testdata/library_call_boundaries.json` (`LibraryCallBoundariesFile`).
 - **Who writes them.** Only Definition's `TestGolden`, which publishes the fixture through the real compiler and library resolution. The test fails when a published plan and its golden differ; `-update-golden`, run with a Go workspace that uses a workflow-models checkout, rewrites the files. Nobody edits them by hand. On 2026-10-13 it reproduced all three goldens unchanged against `v2.0.1`; it runs in Definition's `make test`, so any drift fails Definition's CI.
 - **`FlowOrder() []byte`** is a workflow, `Golden Flow`, with two lanes whose tasks run in flow order: Draft (Engineering), Check (Ops), Approve (Engineering again); an exclusive gateway whose branch on `decision == "review"` calls `Process_Review` (as in `LibraryCalls`) and whose other branch runs Fix (Ops), joining after; a parallel gateway whose two branches, Pack and Bill, are both in Ops; then Close (Engineering). Each stretch of a lane is its own department, so Approve's node key is `Engineering~2/Approve` and Close's `Engineering~3/Close`, the call is in its branch's `Steps`, and the two Ops branches have distinct departments. The file is `testdata/flow_order.json` (`FlowOrderFile`).
+- **Roles.** Every human task in a golden carries one of the three department role levels, `preparator`, `reviewer` or `approver`, the only values Org & Membership accepts as a required level, so both services' checks of a role pass on every golden.
 - **Who reads them.** `dsltest`'s own tests pin the facts consumers rely on after `ExpandCalls`: each call's tasks run in the caller lane's IAM department, the node keys are exact, the call-site, path and task defaults apply, the module's message keeps its own name, and each boundary call keeps its interrupting path, which terminates. Execution's tests decode, expand and run them: eligibility and `override_map` by node key, each call's tasks in the caller's department, an end-to-end run through real Temporal, and each boundary ending the instance.
 
 A change to the compiler's output therefore shows up as a failing Definition test, and a new golden as a changed file in workflow-models that Execution's tests run against.
@@ -856,7 +875,7 @@ sha256sum -c checksums.txt
 | ~~`CompiledPlan.TaskQueue` tier-based routing~~ | Definition Service | **Closed (decided):** Definition stamps the default queue; tier routing is not built and the field is documented intent (§4.2). |
 | ~~`DepartmentDef.IAMDepartmentID` never populated~~ | Definition Service | **Closed:** Definition fills it from the lane's `dept_id` (§4.2). |
 | ~~Merge and tag `v2.0.0`~~ | Workflow team | **Closed (2026-10-12):** PR #5 (`develop` → `main`) merged and `v2.0.0` tagged on `main`; the release workflow published it (§11.2). |
-| Definition on `/v2` with a stage budget everywhere | Definition Service | **In review:** pull request #5 (`feat/service`) pins `v2.0.1` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3); closes when it merges to Definition's `main`, which does not import the module yet. |
+| Definition on `/v2` with a stage budget everywhere | Definition Service | **In review:** pull request #5 (`feat/service`) pins `v2.1.0-rc.3` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3); closes when it merges to Definition's `main`, which does not import the module yet. |
 | Execution imports the module | Execution Service | **In review:** pull request #10 (`feat/service`) imports `pkg/dsl` at `v2.0.1` on the `/v2` path, passes the 1000-stage budget and calls `ExternalWaits` on expanded collaborations (§8.2, §8.3); closes when it merges to Execution's `main`, which does not import the module yet. |
 | ~~Branch protection on `develop`~~ | Org admins | **Closed:** `develop` is retired (rev 2.26) and all work branches from `main`, which has the rules. An org admin deletes the remote branch. |
 | Dockerfile-less repository exemption | Org admins | **Accepted, not a blocker.** Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
@@ -873,7 +892,7 @@ sha256sum -c checksums.txt
 | Check | Evidence |
 | --- | --- |
 | Code and gates | `make ci` passes (tidy, format, vet, lint, architecture rules, diagram sync, vulnerability scan, race tests, 97% coverage gate at 98.5%); the API-compatibility check is blocking at release (§10) |
-| Contract | The golden plans round-trip, and Definition's `TestGolden` reproduces all three byte-for-byte against `v2.0.1` (2026-10-13); both consumers pin `v2.0.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (§8) |
+| Contract | The golden plans round-trip, and Definition's `TestGolden` reproduces all three byte-for-byte against `v2.0.1` (2026-10-13) and the later pin; both consumers pin `v2.1.0-rc.3` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (§8) |
 | Documents | This LLD, `README.md`, `ARCHITECTURE.md`, `VERSIONING.md` and `CHANGELOG.md` were checked against the code, the workflows and the tags; the design repo's copy of this LLD is identical (pair diff empty) |
 | Register | Two items in review — the consumer adoptions, closing when Definition #5 and Execution #10 merge; four open — unprotected release tags, mutable releases, the two-person approval dependency and the LLD's design-repo sync; one noted (the `go 1.26.9` directive); two accepted — the org-admin exemption and Dependabot |
 

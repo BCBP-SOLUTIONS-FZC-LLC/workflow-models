@@ -148,7 +148,7 @@ func TestFlowOrder(t *testing.T) {
 		t.Fatalf("steps = %+v, want the opening stretch, the route, the fork and Close", steps)
 	}
 	route := steps[1].Exclusive
-	if len(route) != 2 || route[0].ConditionExpression != `decision == "review"` || route[0].Steps[0].SubWorkflow == nil ||
+	if len(route) != 2 || route[0].ConditionExpression != `= decision = "review"` || route[0].Steps[0].SubWorkflow == nil ||
 		route[0].Steps[0].SubWorkflow.NodeID != "CA_Review" || !reflect.DeepEqual(route[1].Steps[0].Sequential, []string{"Ops~2"}) {
 		t.Errorf("route = %+v, want the review call on its branch and Fix on the other", route)
 	}

@@ -233,7 +233,7 @@ build:
 # `make ci` means a green pipeline.
 
 .PHONY: ci
-ci: tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build
+ci: design-sync-check-test tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build
 
 # -----------------------------
 # COVERAGE
@@ -254,3 +254,13 @@ cover-func: test-ci
 .PHONY: clean
 clean:
 	rm -f coverage.out coverage.html coverage_*.out *.coverprofile profile.cov
+
+.PHONY: design-sync-check design-sync-check-test
+
+## design-sync-check: Fail if a document kept in the design repository too differs (DESIGN_DIR=<checkout> reads it locally, else GH_TOKEN reads Haroon-BCBP/design)
+design-sync-check:
+	@scripts/design-sync-check.sh
+
+## design-sync-check-test: Test the design-sync-check script against throwaway directories
+design-sync-check-test:
+	@scripts/design-sync-check_test.sh
