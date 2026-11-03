@@ -12,6 +12,7 @@ Shipped first as `v2.1.1-rc.1`. No type, function or wire change; the content of
 
 ### Changed
 
+- The documents name `v2.1.1-rc.1` as the consumers' pin.
 - `enums.AllowedBPMNElements()` no longer lists `eventBasedGateway` and `intermediateCatchEvent`. Definition's compiler refuses both as planned and not yet implemented (`UNSUPPORTED_ELEMENT`), so listing them told designers they were allowed. The compiler's behaviour is unchanged; only the list its allowed-elements route serves shrinks.
 
 ## [2.1.0] - 2026-10-21
