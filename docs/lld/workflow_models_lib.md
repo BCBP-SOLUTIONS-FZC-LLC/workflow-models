@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.35 | 2026-11-03 | **The allowlist holds only accepted elements** (§4.6). `eventBasedGateway` and `intermediateCatchEvent` are removed from it: Definition refuses both as planned and not yet implemented, yet the allowed-elements route, which serves this list, showed them to designers as allowed. Release `v2.1.1`; the status keeps naming `v2.1.0` until the tag is cut. |
 | 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
 | 2.33 | 2026-10-21 | **The goldens carry department role levels** (§1.2, §9.3, header). Every human task in the three golden plans has `preparator`, `reviewer` or `approver` as its role, where they carried `engineering`, `ops` and `checker`: the services refuse any other role, because Org & Membership accepts only those three levels. Only `role` values change; no type, behaviour or wire change. The services pin `v2.1.0-rc.3`. |
 | 2.32 | 2026-10-19 | **Status follows the tags** (header, §1.2, §13). The status named `v2.0.2` as the latest tag and `v2.0.1` as the consumers' pin; the services pin `v2.1.0-rc.1`, the candidate that carries rev 2.31, and `v2.1.0-rc.2` adds only a design-copy check. No type, behaviour or wire change. |
@@ -444,7 +445,7 @@ Execution: the instance-wide, node-keyed message-correlation buffer (§4.1 above
 
 ### 4.6 `pkg/enums`: `StageType` and the BPMN element allowlist
 
-Holds the six `StageType` string constants `pkg/dsl` needs, and `AllowedBPMNElements()`, which returns a fresh copy of the Tier-1 BPMN element allowlist Definition's compiler enforces. The list includes the diagram-only elements a modeler draws, which compile to nothing: `textAnnotation` with its `text`, `association`, `documentation`, and data associations with their `sourceRef`/`targetRef` and the `property` placeholder on their task.
+Holds the six `StageType` string constants `pkg/dsl` needs, and `AllowedBPMNElements()`, which returns a fresh copy of the Tier-1 BPMN element allowlist Definition's compiler enforces. The list holds only elements the compiler accepts: `eventBasedGateway` and `intermediateCatchEvent`, which Definition refuses as planned and not yet implemented, are not in it. The list includes the diagram-only elements a modeler draws, which compile to nothing: `textAnnotation` with its `text`, `association`, `documentation`, and data associations with their `sourceRef`/`targetRef` and the `property` placeholder on their task.
 
 | Constant | Value | Producing registry (Definition) | Dispatch branch (Execution) |
 | --- | --- | --- | --- |

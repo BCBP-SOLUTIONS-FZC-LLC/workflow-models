@@ -6,6 +6,14 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-11-03
+
+Shipped first as `v2.1.1-rc.1`. No type, function or wire change; the content of one list changes.
+
+### Changed
+
+- `enums.AllowedBPMNElements()` no longer lists `eventBasedGateway` and `intermediateCatchEvent`. Definition's compiler refuses both as planned and not yet implemented (`UNSUPPORTED_ELEMENT`), so listing them told designers they were allowed. The compiler's behaviour is unchanged; only the list its allowed-elements route serves shrinks.
+
 ## [2.1.0] - 2026-10-21
 
 Shipped first as `v2.1.0-rc.1` (2026-10-14); `v2.1.0-rc.2` is the same code plus the design-sync check below, and `v2.1.0-rc.3` (2026-10-21) the same plus the role levels in the goldens. The release folds the three: the Definition and Execution pull requests pin `v2.1.0-rc.3`, whose code is this release's. Additive: no type or wire change; consumers on `v2.0.x` upgrade to read the shared condition parser.
