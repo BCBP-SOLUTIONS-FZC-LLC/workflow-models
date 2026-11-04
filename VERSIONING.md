@@ -60,7 +60,7 @@ Every `pkg/dsl` wire type is JSON-tagged and covered by a golden round-trip test
 Before a consumer takes `v2.0.0` or later, resolve these cross-repo items (LLD §8.3, §13):
 
 - **Every `ExpandCalls` call passes a positive stage budget**; from `v2.0.0` a zero budget returns `ErrNoStageBudget`. Definition and the Execution Service both do (`domain.MaxPlanStages`, 1000).
-- **Adoption is in review**: Definition (PR #5) and the Execution Service (PR #10) pin `v2.1.0-rc.3` (the code of `v2.1.0`) at the `/v2` path on unmerged `feat/service` branches; neither service's `main` imports the module yet.
+- **Adoption is in review**: Definition (PR #5) and the Execution Service (PR #10) pin `v2.1.1-rc.1` (`v2.1.0` plus the shorter allowed-elements list, PR #11) at the `/v2` path on unmerged `feat/service` branches; neither service's `main` imports the module yet.
 
 Update this table with each stable tag. When a new major line ships, the previous major receives security fixes only for six months (`SECURITY.md`).
 

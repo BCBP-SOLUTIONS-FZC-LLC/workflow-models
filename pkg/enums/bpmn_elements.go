@@ -33,12 +33,10 @@ var allowedBPMNElements = []string{
 	"parallelGateway",
 	"exclusiveGateway",
 	"inclusiveGateway",
-	"eventBasedGateway",
 	"subProcess",
 	"callActivity",
 
 	"boundaryEvent",
-	"intermediateCatchEvent",
 	"timerEventDefinition",
 	"errorEventDefinition",
 	"messageEventDefinition",

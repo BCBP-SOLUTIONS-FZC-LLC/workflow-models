@@ -10,7 +10,7 @@
 | Library | `workflow-models` (shared compiled-plan DSL and discriminators) |
 | Go module | `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2` (Go 1.26.9) |
 | Packages | `pkg/dsl`, `pkg/dsl/dsltest` (test data), `pkg/enums` |
-| Status | `v2.1.0` is the latest release (the shared branch-condition parser and department role levels in the goldens); both services pin `v2.1.0-rc.3`, its code (§1.2) |
+| Status | `v2.1.0` is the latest release (the shared branch-condition parser and department role levels in the goldens); both services pin `v2.1.1-rc.1`, `v2.1.0` plus a shorter allowed-elements list (§1.2) |
 | Producer | `workflow-definition-service` (BPMN compiler) |
 | Consumer | Execution Service (`workflow-execution-service`) |
 | Supersedes | `compiled_plan_contract.md` (`platform-workflow-dsl`) (§1.5) |
@@ -24,6 +24,8 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.36 | 2026-11-03 | **The consumers' pin is `v2.1.1-rc.1`** (header, §1.2, §13). Definition and the Execution Service pin the release candidate of `v2.1.1`, which is `v2.1.0` plus the shorter allowed-elements list (rev 2.35); the status keeps naming `v2.1.0` as the latest release until `v2.1.1` is tagged. |
+| 2.35 | 2026-11-03 | **The allowlist holds only accepted elements** (§4.6). `eventBasedGateway` and `intermediateCatchEvent` are removed from it: Definition refuses both as planned and not yet implemented, yet the allowed-elements route, which serves this list, showed them to designers as allowed. Release `v2.1.1`; the status keeps naming `v2.1.0` until the tag is cut. |
 | 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
 | 2.33 | 2026-10-21 | **The goldens carry department role levels** (§1.2, §9.3, header). Every human task in the three golden plans has `preparator`, `reviewer` or `approver` as its role, where they carried `engineering`, `ops` and `checker`: the services refuse any other role, because Org & Membership accepts only those three levels. Only `role` values change; no type, behaviour or wire change. The services pin `v2.1.0-rc.3`. |
 | 2.32 | 2026-10-19 | **Status follows the tags** (header, §1.2, §13). The status named `v2.0.2` as the latest tag and `v2.0.1` as the consumers' pin; the services pin `v2.1.0-rc.1`, the candidate that carries rev 2.31, and `v2.1.0-rc.2` adds only a design-copy check. No type, behaviour or wire change. |
@@ -97,7 +99,7 @@ Both failure classes are the same shape: a second source of truth kept in sync b
 
 ### 1.2 Status
 
-**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.1.0`, tagged on `main` (§11.2). It adds the shared branch-condition parser (`v2.1.0-rc.1`), a design-copy check (`v2.1.0-rc.2`) and department role levels in the goldens (`v2.1.0-rc.3`) over `v2.0.2`, with no type or wire change. All other work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.1.0-rc.3`, the code of `v2.1.0`, and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
+**Status.** The module is at path `github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models/v2`; the latest release is `v2.1.0`, tagged on `main` (§11.2). It adds the shared branch-condition parser (`v2.1.0-rc.1`), a design-copy check (`v2.1.0-rc.2`) and department role levels in the goldens (`v2.1.0-rc.3`) over `v2.0.2`, with no type or wire change. All other work branches from `main`; there is no integration branch. `workflow-definition-service` and the Execution Service pin `v2.1.1-rc.1` (`v2.1.0` plus the shorter allowed-elements list) and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet; both import the module's types directly (§8.1, §8.2).
 
 ### 1.3 Relationship to the internal HTTP contracts
 
@@ -444,7 +446,7 @@ Execution: the instance-wide, node-keyed message-correlation buffer (§4.1 above
 
 ### 4.6 `pkg/enums`: `StageType` and the BPMN element allowlist
 
-Holds the six `StageType` string constants `pkg/dsl` needs, and `AllowedBPMNElements()`, which returns a fresh copy of the Tier-1 BPMN element allowlist Definition's compiler enforces. The list includes the diagram-only elements a modeler draws, which compile to nothing: `textAnnotation` with its `text`, `association`, `documentation`, and data associations with their `sourceRef`/`targetRef` and the `property` placeholder on their task.
+Holds the six `StageType` string constants `pkg/dsl` needs, and `AllowedBPMNElements()`, which returns a fresh copy of the Tier-1 BPMN element allowlist Definition's compiler enforces. The list holds only elements the compiler accepts: `eventBasedGateway` and `intermediateCatchEvent`, which Definition refuses as planned and not yet implemented, are not in it. The list includes the diagram-only elements a modeler draws, which compile to nothing: `textAnnotation` with its `text`, `association`, `documentation`, and data associations with their `sourceRef`/`targetRef` and the `property` placeholder on their task.
 
 | Constant | Value | Producing registry (Definition) | Dispatch branch (Execution) |
 | --- | --- | --- | --- |
@@ -875,7 +877,7 @@ sha256sum -c checksums.txt
 | ~~`CompiledPlan.TaskQueue` tier-based routing~~ | Definition Service | **Closed (decided):** Definition stamps the default queue; tier routing is not built and the field is documented intent (§4.2). |
 | ~~`DepartmentDef.IAMDepartmentID` never populated~~ | Definition Service | **Closed:** Definition fills it from the lane's `dept_id` (§4.2). |
 | ~~Merge and tag `v2.0.0`~~ | Workflow team | **Closed (2026-10-12):** PR #5 (`develop` → `main`) merged and `v2.0.0` tagged on `main`; the release workflow published it (§11.2). |
-| Definition on `/v2` with a stage budget everywhere | Definition Service | **In review:** pull request #5 (`feat/service`) pins `v2.1.0-rc.3` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3); closes when it merges to Definition's `main`, which does not import the module yet. |
+| Definition on `/v2` with a stage budget everywhere | Definition Service | **In review:** pull request #5 (`feat/service`) pins `v2.1.1-rc.1` and passes `domain.MaxPlanStages` (1000) on every expansion (§8.3); closes when it merges to Definition's `main`, which does not import the module yet. |
 | Execution imports the module | Execution Service | **In review:** pull request #10 (`feat/service`) imports `pkg/dsl` at `v2.0.1` on the `/v2` path, passes the 1000-stage budget and calls `ExternalWaits` on expanded collaborations (§8.2, §8.3); closes when it merges to Execution's `main`, which does not import the module yet. |
 | ~~Branch protection on `develop`~~ | Org admins | **Closed:** `develop` is retired (rev 2.26) and all work branches from `main`, which has the rules. An org admin deletes the remote branch. |
 | Dockerfile-less repository exemption | Org admins | **Accepted, not a blocker.** Requested — the org ruleset (id 17391267) requires `Build image (cache)` and `Smoke tests` on `main`; an exemption would let `ci.yml` drop its two remaining no-op jobs. `Lint Dockerfile` is not required and is gone (rev 2.25). |
@@ -892,7 +894,7 @@ sha256sum -c checksums.txt
 | Check | Evidence |
 | --- | --- |
 | Code and gates | `make ci` passes (tidy, format, vet, lint, architecture rules, diagram sync, vulnerability scan, race tests, 97% coverage gate at 98.5%); the API-compatibility check is blocking at release (§10) |
-| Contract | The golden plans round-trip, and Definition's `TestGolden` reproduces all three byte-for-byte against `v2.0.1` (2026-10-13) and the later pin; both consumers pin `v2.1.0-rc.3` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (§8) |
+| Contract | The golden plans round-trip, and Definition's `TestGolden` reproduces all three byte-for-byte against `v2.0.1` (2026-10-13) and the later pin; both consumers pin `v2.1.1-rc.1` and pass a 1000-stage budget on every `ExpandCalls` in open, unmerged `feat/service` pull requests (Definition #5, Execution #10); neither service's `main` imports the module yet (§8) |
 | Documents | This LLD, `README.md`, `ARCHITECTURE.md`, `VERSIONING.md` and `CHANGELOG.md` were checked against the code, the workflows and the tags; the design repo's copy of this LLD is identical (pair diff empty) |
 | Register | Two items in review — the consumer adoptions, closing when Definition #5 and Execution #10 merge; four open — unprotected release tags, mutable releases, the two-person approval dependency and the LLD's design-repo sync; one noted (the `go 1.26.9` directive); two accepted — the org-admin exemption and Dependabot |
 

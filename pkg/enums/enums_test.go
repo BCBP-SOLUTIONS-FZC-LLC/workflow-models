@@ -44,3 +44,17 @@ func TestAllowedBPMNElementsReturnsACopy(t *testing.T) {
 		t.Error("changing a returned slice changed the allowlist")
 	}
 }
+
+// Definition refuses these two elements as planned and not yet implemented, so
+// a designer reading the allowed elements must not find them listed.
+func TestAllowedBPMNElementsLeaveOutTheElementsDefinitionRefuses(t *testing.T) {
+	allowed := map[string]bool{}
+	for _, name := range enums.AllowedBPMNElements() {
+		allowed[name] = true
+	}
+	for _, name := range []string{"eventBasedGateway", "intermediateCatchEvent"} {
+		if allowed[name] {
+			t.Errorf("element %q is listed as allowed, but the compiler refuses it", name)
+		}
+	}
+}
