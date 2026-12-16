@@ -1,6 +1,6 @@
 # Architecture diagrams
 
-Standalone Mermaid source files. `ARCHITECTURE.md` embeds every one of these `.mmd` files verbatim as a fenced code block, each under a `> Source:` link back to the file here — so a diagram only needs editing in one place, then copying into its block. `make docs-check` (`.github/scripts/docs-mermaid-sync.sh`, run by `Validate / Quality` and by `docs.yml`) fails when a file and its block differ, a file is not embedded, or a block has no source.
+Standalone Mermaid source files. `ARCHITECTURE.md` embeds every one of these `.mmd` files verbatim as a fenced code block, each under a `> Source:` link back to the file here — so a diagram only needs editing in one place, then copying into its block. `make docs-check` (`.github/scripts/docs-mermaid-sync.sh`, run by `Validate / Quality`) fails when a file and its block differ, a file is not embedded, or a block has no source.
 
 | File | Diagram | Related section |
 |------|---------|------------|

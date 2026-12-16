@@ -79,7 +79,6 @@ help:
 	@echo "  make vet             - go vet"
 	@echo "  make lint            - run golangci-lint (from tools/; doc comments enforced)"
 	@echo "  make arch-lint       - run go-arch-lint against .go-arch-lint.yml"
-	@echo "  make ci-scripts-test - regression tests for the CI scripts (detect-changes.sh)"
 	@echo "  make docs-check      - fail if a docs/architecture/mermaid/*.mmd differs from its block in ARCHITECTURE.md"
 	@echo "  make api-compat      - apidiff vs the last release tag (API_NEW_VERSION=vX.Y.Z: fail unless compatible or a major bump)"
 	@echo "  make test            - all tests, verbose"
@@ -91,7 +90,7 @@ help:
 	@echo "  make build           - compile-check all packages (no binary ships from this module)"
 	@echo "  make cover           - coverage HTML report"
 	@echo "  make cover-func      - coverage summary by function"
-	@echo "  make ci              - every CI gate: tidy-check + fmt-check + vet + lint + arch-lint + ci-scripts-test + docs-check + vuln-check + test-ci + coverage-gate + build"
+	@echo "  make ci              - every CI gate: tidy-check + fmt-check + vet + lint + arch-lint + docs-check + vuln-check + test-ci + coverage-gate + build"
 	@echo "  make mod-verify      - go mod verify (root + tools/)"
 	@echo "  make vuln-check      - govulncheck on pkg/..."
 	@echo "  make godoc           - serve local godoc/pkgsite at http://localhost:8080"
@@ -158,15 +157,9 @@ lint:
 arch-lint:
 	bash .github/scripts/arch-lint.sh
 
-# ci-scripts-test: regression tests for detect-changes.sh (docs-only decision
-# and log sanitising); validate-quality.yml runs the same target.
-.PHONY: ci-scripts-test
-ci-scripts-test:
-	bash .github/scripts/detect-changes_test.sh
-
 # docs-check: every docs/architecture/mermaid/*.mmd is embedded verbatim in
-# ARCHITECTURE.md under its "> Source:" link (validate-quality.yml and docs.yml
-# run the same script).
+# ARCHITECTURE.md under its "> Source:" link (validate-quality.yml
+# runs the same script).
 .PHONY: docs-check
 docs-check:
 	bash .github/scripts/docs-mermaid-sync.sh
@@ -233,7 +226,7 @@ build:
 # `make ci` means a green pipeline.
 
 .PHONY: ci
-ci: design-sync-check-test tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build
+ci: design-sync-check-test tidy-check fmt-check vet lint arch-lint docs-check vuln-check test-ci coverage-gate build
 
 # -----------------------------
 # COVERAGE

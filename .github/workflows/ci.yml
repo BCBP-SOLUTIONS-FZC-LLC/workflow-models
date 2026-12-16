@@ -1,26 +1,23 @@
 # CI for https://github.com/BCBP-SOLUTIONS-FZC-LLC/workflow-models
 #
 # Same structure as platform-pgcommon's ci.yml, scoped to a library that
-# builds no image. Parallel flow (every job below needs `changes`):
+# builds no image. Parallel flow:
 #
-#   changes ──┬─► validate-test ──────► trivy ────────┐
-#             ├─► validate-quality ───────────────────┤
-#             ├─► api-compat (informational) ─────────┤──► pr-summary (PR events only)
-#             ├─► build-image* ───────────────────────┤
-#             └─► smoke* ─────────────────────────────┘
+#   validate-test ──────► trivy ────────┐
+#   validate-quality ───────────────────┤
+#   validate-dependencies ──────────────┤──► pr-summary (PR events only)
+#   build-image* ───────────────────────┤
+#   smoke* ─────────────────────────────┘
 #
 #   * no-op placeholders, kept only because the org ruleset requires them
 #     (see below). Nothing depends on them: there is no image to build, scan
 #     or smoke-test, so trivy scans the repository after validate-test.
 #
-# `changes` decides whether the expensive jobs run (detect-changes.sh):
-#   - a documentation-only change (any *.md) skips them;
-#   - a draft PR skips them while iterating (never on push:
-#     github.event.pull_request.* exists only on PRs). GitHub refuses to
-#     merge a draft, so its skipped required checks cannot let untested code
-#     in. There is deliberately no "skip-ci" label: a skipped required check
-#     counts as passing, so a label on a ready PR would allow merging code no
-#     job had tested.
+# A draft PR skips the jobs while iterating (never on push:
+# github.event.pull_request.* exists only on PRs). GitHub refuses to merge a
+# draft, so its skipped required checks cannot let untested code in. There is
+# deliberately no "skip-ci" label: a skipped required check counts as passing, so
+# a label on a ready PR would allow merging code no job had tested.
 # The workflow always runs and every job behind a required check is skipped
 # by `if:` instead of the workflow being filtered out by `paths-ignore`: a
 # workflow that never starts never reports its required checks. The reusable
@@ -60,9 +57,7 @@ permissions:
 
 # On a PR, a newer push supersedes the older run (cancelled). On main every
 # push gets its own group (keyed by the commit): GitHub cancels a *pending*
-# run in a group when a newer one queues even with cancel-in-progress false,
-# and a cancelled code commit followed by a docs-only one would never be
-# validated on main.
+# run in a group when a newer one queues even with cancel-in-progress false.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -71,51 +66,13 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
-  # ── docs-only detection + the draft gate ─────────────────────────────────
-  changes:
-    name: Detect changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.detect.outputs.code }}
-      run: ${{ steps.gate.outputs.run }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
-
-      - name: Detect docs-only change
-        id: detect
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-        run: bash .github/scripts/detect-changes.sh
-
-      # run = code changed AND (not a PR, or a PR that is not a draft).
-      - name: Draft gate
-        id: gate
-        env:
-          CODE: ${{ steps.detect.outputs.code }}
-          READY: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
-        run: |
-          run=false
-          if [ "$CODE" = true ] && [ "$READY" = true ]; then run=true; fi
-          echo "run=${run}" >> "$GITHUB_OUTPUT"
-          if [ "$READY" != true ]; then
-            echo "Draft PR — build/test jobs are skipped until it is marked ready for review."
-          fi
-
   # ── runs in parallel with validate-quality ───────────────────────────────
   # Not skipped here (see the header): the reusable workflow skips its job.
   validate-test:
     name: Validate / Test
-    needs: changes
     uses: ./.github/workflows/validate-test.yml
     with:
-      skip: ${{ needs.changes.outputs.run != 'true' }}
+      skip: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
     # Only the secret the reusable workflow declares (no `secrets: inherit`).
     secrets:
       CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
@@ -123,10 +80,9 @@ jobs:
   # ── runs in parallel with validate-test ──────────────────────────────────
   validate-quality:
     name: Validate / Quality
-    needs: changes
     uses: ./.github/workflows/validate-quality.yml
     with:
-      skip: ${{ needs.changes.outputs.run != 'true' }}
+      skip: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
     # Only the secret the reusable workflow declares (no `secrets: inherit`).
     secrets:
       CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
@@ -134,46 +90,18 @@ jobs:
   # OWASP Dependency-Check on go.mod, blocking at CVSS 7.
   validate-dependencies:
     name: Validate / Dependencies
-    needs: [changes]
     uses: ./.github/workflows/validate-dependencies.yml
     with:
-      skip: ${{ needs.changes.outputs.run != 'true' }}
+      skip: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
     secrets:
       CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
       NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-
-  # ── informational: exported-API changes since the last release ──────────
-  # Warns (never fails) on an incompatible change: the next version is
-  # decided at release time, where release.yml runs the same check blocking.
-  api-compat:
-    name: API compatibility
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-          token: ${{ secrets.CI_REPO_READ_TOKEN || github.token }}
-
-      - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
-
-      - name: API changes since the last release (apidiff)
-        run: make api-compat
 
   # ── required-check placeholder (org ruleset) — see the header ─────────────
   build-image:
     name: Build image (cache)
     runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     timeout-minutes: 2
     steps:
       - name: No-op placeholder
@@ -183,8 +111,7 @@ jobs:
   smoke:
     name: Smoke tests
     runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     timeout-minutes: 2
     steps:
       - name: No-op placeholder
@@ -194,8 +121,8 @@ jobs:
   trivy:
     name: Trivy CVE scan
     runs-on: ubuntu-latest
-    needs: [changes, validate-test]
-    if: needs.changes.outputs.run == 'true'
+    needs: [validate-test]
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -246,7 +173,8 @@ jobs:
 
       # SARIF format: uploads to GitHub Security tab.
       - name: Trivy scan — SARIF upload
-        if: always()
+        # On main only: on a pull request the upload adds a check of its own.
+        if: always() && github.event_name != 'pull_request'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           skip-setup-trivy: true
@@ -262,7 +190,7 @@ jobs:
           cache-dir: /tmp/trivy-cache
 
       - name: Upload SARIF to GitHub Security tab
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         continue-on-error: true
         with:
@@ -294,7 +222,7 @@ jobs:
   pr-summary:
     name: PR summary
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image, smoke, validate-dependencies]
+    needs: [validate-test, validate-quality, trivy, build-image, smoke, validate-dependencies]
     if: always() && github.event_name == 'pull_request'
     timeout-minutes: 5
     permissions:
@@ -311,8 +239,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-          CI_SKIPPED: ${{ needs.changes.outputs.run != 'true' }}
-          DOCS_ONLY: ${{ needs.changes.outputs.code != 'true' }}
+          CI_SKIPPED: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         with:
           script: |
             const fs = require('fs')

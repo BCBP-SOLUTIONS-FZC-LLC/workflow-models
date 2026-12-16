@@ -338,19 +338,16 @@ Every push and pull request to `main` or `master` runs `ci.yml`. Six checks are 
 
 ```mermaid
 graph LR
-    changes["Detect changes<br/>docs-only? draft PR?"]
     vt["Validate / Test / test<br/>race + coverage ≥ 97% · arch-lint · build"]
-    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · diagram sync · govulncheck"]
+    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · diagram sync · govulncheck · on a PR: CHANGELOG entry, API report"]
     vd["Validate / Dependencies<br/>OWASP Dependency-Check · CVSS 7"]
-    api["API compatibility<br/>apidiff — informational"]
-    trivy["Trivy CVE scan<br/>fs scan · SARIF · SBOM (tools/ skipped)"]
+    trivy["Trivy CVE scan<br/>fs scan · SARIF on main · SBOM (tools/ skipped)"]
     bi["Build image (cache)<br/>no-op — org ruleset only"]
     smoke["Smoke tests<br/>no-op — org ruleset only"]
     prs["PR summary<br/>pull requests only"]
 
-    changes --> vt & vq & vd & api & bi & smoke
     vt --> trivy
-    vt & vq & vd & api & trivy & bi & smoke --> prs
+    vt & vq & vd & trivy & bi & smoke --> prs
 ```
 
 ### Release pipeline
@@ -476,7 +473,7 @@ Judgment calls made while bringing the module to `v2.0.0`, where the LLD was sil
 6. **`platform-models` dropped.** IAM never built it; the naming referral is closed and the module keeps its name (LLD rev 2.21).
 7. **`ExternalWaits(nil)` returns nil,** matching `ExpandCalls(nil)`'s error instead of panicking — found by probing every exported function with nil input (LLD rev 2.23).
 8. **CI keeps only the no-op jobs the org ruleset requires.** The ruleset on `main` (id 17391267) requires `Build image (cache)` and `Smoke tests`, which stay as no-ops nothing depends on; `Lint Dockerfile` was never required and is gone, and `release.yml` has no placeholders because tags are not branch-protected (Appendix A #17).
-9. **Diagrams kept in sync by a check.** `iam-org-membership` syncs its embedded diagrams by hand; here `make docs-check` (from `platform-pgcommon`) fails CI on any difference, and `docs.yml` covers documentation-only changes (Appendix A #18). Writing them also showed that Mermaid reserves `call` as a word — node IDs avoid Mermaid keywords.
+9. **Diagrams kept in sync by a check.** `iam-org-membership` syncs its embedded diagrams by hand; here `make docs-check` (from `platform-pgcommon`) fails CI on any difference (Appendix A #18). Writing them also showed that Mermaid reserves `call` as a word — node IDs avoid Mermaid keywords.
 
 ---
 

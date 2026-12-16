@@ -24,7 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
-| 2.37 | 2026-12-16 | **Built with Go 1.27.5, and an OWASP scan** (§10.2, §10.4, §11.2, §12). The `toolchain` line builds and tests the library with Go 1.27.5; the `go` directive, a consumer's minimum, stays at 1.26.9. CI and the release run OWASP Dependency-Check on `go.mod`. No type, behaviour or wire change. |
+| 2.37 | 2026-12-16 | **Built with Go 1.27.5, and an OWASP scan** (§10, §11.2, §12). The `toolchain` line builds and tests the library with Go 1.27.5; the `go` directive, a consumer's minimum, stays at 1.26.9. CI and the release run OWASP Dependency-Check on `go.mod`. A pull request shows only the required checks and that scan: the CHANGELOG check and the API report are steps of the quality job, and the docs-only skip is removed. No type, behaviour or wire change. |
 | 2.36 | 2026-11-03 | **The consumers' pin is `v2.1.1-rc.1`** (header, §1.2, §13). Definition and the Execution Service pin the release candidate of `v2.1.1`, which is `v2.1.0` plus the shorter allowed-elements list (rev 2.35); the status keeps naming `v2.1.0` as the latest release until `v2.1.1` is tagged. |
 | 2.35 | 2026-11-03 | **The allowlist holds only accepted elements** (§4.6). `eventBasedGateway` and `intermediateCatchEvent` are removed from it: Definition refuses both as planned and not yet implemented, yet the allowed-elements route, which serves this list, showed them to designers as allowed. Release `v2.1.1`; the status keeps naming `v2.1.0` until the tag is cut. |
 | 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
@@ -693,11 +693,10 @@ The `.github/` directory follows `platform-pgcommon`'s, scoped to a library that
 
 | File | Trigger | Purpose |
 | --- | --- | --- |
-| `workflows/ci.yml` | push and pull request to `main`, `master`; `workflow_dispatch` | The pipeline of §10.2–§10.8 |
+| `workflows/ci.yml` | push and pull request to `main`, `master`; `workflow_dispatch` | The pipeline of §10.2–§10.7 |
 | `workflows/validate-quality.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | The quality gate, §10.4 |
 | `workflows/validate-test.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | The test gate, §10.5 |
-| `workflows/changelog-check.yml` | pull request touching `pkg/**`, `go.mod`, `go.sum` | Requires a `CHANGELOG.md` change, §10.8 |
-| `workflows/docs.yml` | push and pull request touching `ARCHITECTURE.md` or `docs/architecture/**` | Architecture diagram sync on documentation-only changes, which `ci.yml` skips (not a required check) |
+| `workflows/validate-dependencies.yml` | `workflow_call` (from `ci.yml`, `release.yml`) | OWASP Dependency-Check on `go.mod` |
 | `workflows/release.yml` | push of a `v*.*.*` tag; `workflow_dispatch` with a tag | The release, §11.2 |
 
 Also under `.github/`: `CODEOWNERS` (every path, `.github/workflows/` and `pkg/` explicitly, to `@BCBP-SOLUTIONS-FZC-LLC/workflow`), the pull-request template, bug-report and feature-request issue templates, and `dependabot.yml.disabled` (Dependabot is off by team decision, §13).
@@ -705,45 +704,41 @@ Also under `.github/`: `CODEOWNERS` (every path, `.github/workflows/` and `pkg/`
 ### 10.2 Pipeline and required checks
 
 ```text
-changes ──┬─► validate-test ──────► trivy ────────┐
-          ├─► validate-quality ───────────────────┤
-          ├─► validate-dependencies ──────────────┤
-          ├─► api-compat (informational) ─────────┤──► pr-summary (pull requests only)
-          ├─► build-image* ───────────────────────┤
-          └─► smoke* ─────────────────────────────┘
+validate-test ──────► trivy ────────┐
+validate-quality ───────────────────┤
+validate-dependencies ──────────────┤──► pr-summary (pull requests only)
+build-image* ───────────────────────┤
+smoke* ─────────────────────────────┘
 
 * no-op placeholders, required by the org ruleset only; nothing depends on them
 ```
 
 | Job (id) | Check name | Needs | Gate |
 | --- | --- | --- | --- |
-| `changes` | Detect changes | — | Decides `run` (§10.3) |
-| `validate-test` | **Validate / Test / test** (required) | `changes` | §10.5 |
-| `validate-quality` | **Validate / Quality / quality** (required) | `changes` | §10.4 |
-| `validate-dependencies` | Validate / Dependencies / dependency-scan | `changes` | OWASP Dependency-Check on `go.mod`, CVSS 7 |
-| `api-compat` | API compatibility | `changes` | Informational, §10.6 |
-| `trivy` | **Trivy CVE scan** (required) | `changes`, `validate-test` | §10.6 |
-| `build-image` | **Build image (cache)** (required) | `changes` | No-op placeholder, §10.6 |
-| `smoke` | **Smoke tests** (required) | `changes` | No-op placeholder, §10.6 |
+| `validate-test` | **Validate / Test / test** (required) | — | §10.5 |
+| `validate-quality` | **Validate / Quality / quality** (required) | — | §10.4 |
+| `validate-dependencies` | Validate / Dependencies / dependency-scan | — | OWASP Dependency-Check on `go.mod`, CVSS 7 |
+| `trivy` | **Trivy CVE scan** (required) | `validate-test` | §10.6 |
+| `build-image` | **Build image (cache)** (required) | — | No-op placeholder, §10.6 |
+| `smoke` | **Smoke tests** (required) | — | No-op placeholder, §10.6 |
 | `pr-summary` | **PR summary** (required) | every job above | §10.7 |
 
-The six required checks are set by the org-wide ruleset `BCBP-SOLUTIONS-FZC-LLC` (id 17391267) on `main`. `Build image (cache)` and `Smoke tests` exist only so that ruleset resolves: a required check that never reports leaves every pull request waiting, so they stay until org admins exempt this repository (§13). `Lint Dockerfile` is not required by the ruleset and was removed (rev 2.25).
+The six required checks are set by the org-wide ruleset `BCBP-SOLUTIONS-FZC-LLC` (id 17391267) on `main`. `Build image (cache)` and `Smoke tests` exist only so that ruleset resolves: a required check that never reports leaves every pull request waiting, so they stay until org admins exempt this repository (§13). `Lint Dockerfile` is not required by the ruleset and was removed (rev 2.25). A pull request shows no check beyond these six and the dependency scan: a new gate is a step of an existing job.
 
 The same ruleset also requires a pull request with **one approving review from a code owner** (`CODEOWNERS`: `@BCBP-SOLUTIONS-FZC-LLC/workflow`), dismisses an approval when new commits are pushed, and requires linear history. The team has two members, so each one's pull requests need the other's approval (§13). It is the only ruleset on the repository: it covers the `main` branch, not tags.
 
-Concurrency: on a pull request a newer push cancels the older run; on a branch every push gets its own group, keyed by the commit, so a cancelled code commit followed by a docs-only one is never left unvalidated. Workflow permissions default to `contents: read`; a job widens them only where it must (`trivy`: `security-events: write`; `pr-summary`: `pull-requests: write`).
+Concurrency: on a pull request a newer push cancels the older run; on a branch every push gets its own group, keyed by the commit, so every push is validated. Workflow permissions default to `contents: read`; a job widens them only where it must (`trivy`: `security-events: write`; `pr-summary`: `pull-requests: write`).
 
-### 10.3 Change detection and the draft gate
+### 10.3 Draft gate
 
-The workflow always runs, and the jobs behind required checks are skipped by `if:`, never by a `paths-ignore` filter: a workflow that never starts never reports its required checks, which deadlocks a docs-only pull request. A skipped job counts as passing. The reusable validate workflows take a `skip` input and skip their own inner job, so `Validate / Test / test` still reports.
+The workflow always runs, and the jobs behind required checks are skipped by `if:`, never by a `paths-ignore` filter: a workflow that never starts never reports its required checks, and the pull request waits forever. A change to documentation only runs the whole pipeline. A skipped job counts as passing. The reusable validate workflows take a `skip` input and skip their own inner job, so `Validate / Test / test` still reports.
 
-- **`detect-changes.sh`** sets `code=false` when every changed path is documentation (any `*.md`, or a `*.mmd` under `docs/architecture/`). The diff runs with `--no-renames` and reads paths NUL-separated, so renaming `pkg/x.go` to `pkg/x.md`, moving code under `docs/architecture/` or deleting a `.go` file counts as code; logged paths are sanitised so a file named `::warning::x` cannot inject a workflow command. `detect-changes_test.sh` covers 22 cases (`make ci-scripts-test`).
-- **Draft gate.** `run` is `code` and, on a pull request, not a draft. A draft skips the build and test jobs until it is marked ready (`ready_for_review` re-runs the pipeline). GitHub refuses to merge a draft, so the skipped checks cannot let untested code in.
+- **Drafts.** A draft skips the build and test jobs until it is marked ready (`ready_for_review` re-runs the pipeline). GitHub refuses to merge a draft, so the skipped checks cannot let untested code in.
 - **No `skip-ci` label.** A label on a ready pull request would skip every required check, and the skipped checks would pass, allowing a merge no job had tested (Appendix A #15).
 
 ### 10.4 Validate / Quality
 
-`validate-quality.yml`, job `quality` (15 min). Checkout uses `CI_REPO_READ_TOKEN`, falling back to `github.token`, without persisted credentials; it is the only secret the workflow declares, passed explicitly by the callers (no `secrets: inherit`).
+`validate-quality.yml`, job `quality` (20 min). Checkout uses `CI_REPO_READ_TOKEN`, falling back to `github.token`, without persisted credentials; it is the only secret the workflow declares, passed explicitly by the callers (no `secrets: inherit`).
 
 | Step | Command | Fails when |
 | --- | --- | --- |
@@ -751,13 +746,14 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 | Verify modules | `make mod-verify` (both modules) | a downloaded module does not match `go.sum` |
 | Reject HTML-escaped operators | `grep` over `.github/workflows/`, `.github/scripts/` | a file holds `&gt;`, `&lt;` or `&amp;` |
 | Require actions pinned to a commit SHA | `grep` over `.github/workflows/` | a third-party `uses:` is not `owner/action@<40-hex>` |
+| CHANGELOG updated (pull request only) | `git diff` against the base branch | `pkg/**`, `go.mod` or `go.sum` changes without `CHANGELOG.md` |
 | Format check | `gofmt -l .` | a file is not gofmt-formatted |
 | Tidy check | `make tidy-check` (`go mod tidy -diff`, both modules) | either `go.mod`/`go.sum` is not tidy |
 | Vet | `make vet` | `go vet` reports |
 | Lint | `make lint` (golangci-lint from `tools/`) | any linter reports, missing doc comments included |
-| CI script tests | `make ci-scripts-test` | a `detect-changes.sh` case regresses |
 | Architecture diagram sync | `make docs-check` | a `docs/architecture/mermaid/*.mmd` differs from its block in `ARCHITECTURE.md` |
 | Vulnerability check | `make vuln-check` (govulncheck `v1.11.0` over `./pkg/...`) | a reachable known vulnerability |
+| API changes (pull request only) | `make api-compat`, §10.6 | never: it warns |
 
 ### 10.5 Validate / Test
 
@@ -773,32 +769,30 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 
 ### 10.6 Trivy, API compatibility and the placeholders
 
-- **Trivy CVE scan** (`trivy`, 15 min, after `validate-test`). A filesystem scan of the repository, `tools/` skipped (§3.1): a table scan failing on CRITICAL, HIGH or UNKNOWN fixed vulnerabilities, a SARIF scan uploaded to the GitHub Security tab, and a CycloneDX SBOM uploaded as an artifact for 90 days. trivy-action caches its own database.
-- **API compatibility** (`api-compat`, 10 min). `make api-compat` runs `api-compat.sh`: apidiff of every package under `pkg/` against the highest stable tag, comparing across a module-path change (`…/workflow-models` → `…/v2`). Informational in CI — it warns, never fails, because the next version is decided at release time, where the same check blocks (§11.2).
-- **Build image (cache)**, **Smoke tests**: one-step no-op jobs explaining that the repository has no Dockerfile, image or runtime, kept only for the org ruleset. They need only `changes`, and no real job depends on them: Trivy scans the repository after `validate-test`.
+- **Trivy CVE scan** (`trivy`, 15 min, after `validate-test`). A filesystem scan of the repository, `tools/` skipped (§3.1): a table scan failing on CRITICAL, HIGH or UNKNOWN fixed vulnerabilities, a SARIF scan uploaded to the GitHub Security tab from `main` only (on a pull request the upload adds a check of its own), and a CycloneDX SBOM uploaded as an artifact for 90 days. trivy-action caches its own database.
+- **API compatibility** (a step of `validate-quality` on a pull request). `make api-compat` runs `api-compat.sh`: apidiff of every package under `pkg/` against the highest stable tag, comparing across a module-path change (`…/workflow-models` → `…/v2`). Informational in CI — it warns, never fails, because the next version is decided at release time, where the same check blocks (§11.2).
+- **Build image (cache)**, **Smoke tests**: one-step no-op jobs explaining that the repository has no Dockerfile, image or runtime, kept only for the org ruleset. No real job depends on them: Trivy scans the repository after `validate-test`.
 
 ### 10.7 PR summary
 
-`pr-summary` runs on every pull request (`always()`), after every other job, and executes `.github/scripts/pr-summary.js` through `actions/github-script`. It writes a table of the tests, coverage percentage, quality gate, Trivy and API compatibility results to the job's step summary and posts or updates one marked comment on the pull request. A fork's read-only token makes the comment call fail with 403; that is reported as a notice, not a failure. The check fails only when `changes` did not succeed — then every gated job was skipped, and skipped required checks would otherwise pass.
+`pr-summary` runs on every pull request (`always()`), after every other job, and executes `.github/scripts/pr-summary.js` through `actions/github-script`. It writes a table of the tests, coverage percentage, quality gate, Trivy and dependency scan results to the job's step summary and posts or updates one marked comment on the pull request. A fork's read-only token makes the comment call fail with 403; that is reported as a notice, not a failure.
 
 ### 10.8 Changelog check
 
-`changelog-check.yml` runs on a pull request that changes `pkg/**`, `go.mod` or `go.sum` and fails unless the same pull request changes `CHANGELOG.md`: consumers read the CHANGELOG to decide how to upgrade, so every consumer-visible change needs an entry before the release's own CHANGELOG gate (§11.2). It is not a required check.
+The quality job fails a pull request that changes `pkg/**`, `go.mod` or `go.sum` without changing `CHANGELOG.md`: consumers read the CHANGELOG to decide how to upgrade, so every consumer-visible change needs an entry before the release's own CHANGELOG gate (§11.2).
 
 ### 10.9 Local parity
 
-`make ci` runs every gate of §10.4 and §10.5 in order — `tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build` — so a green `make ci` means a green pipeline. `make setup` downloads both modules and installs `.githooks/pre-commit`, which runs `tidy-check`, `fmt-check`, `vet` and `lint` on every commit. The Makefile uses the platform service Makefiles' section layout (CONFIG, SETUP, GO BASICS, LINT, TESTS, BUILD, CI, COVERAGE, CLEAN); `make help` lists every target, including `test-unit`, `race` and `test-fuzz`.
+`make ci` runs every gate of §10.4 and §10.5 in order — `tidy-check fmt-check vet lint arch-lint docs-check vuln-check test-ci coverage-gate build` — so a green `make ci` means a green pipeline. `make setup` downloads both modules and installs `.githooks/pre-commit`, which runs `tidy-check`, `fmt-check`, `vet` and `lint` on every commit. The Makefile uses the platform service Makefiles' section layout (CONFIG, SETUP, GO BASICS, LINT, TESTS, BUILD, CI, COVERAGE, CLEAN); `make help` lists every target, including `test-unit`, `race` and `test-fuzz`.
 
 ### 10.10 Scripts
 
 | Script | Used by | Does |
 | --- | --- | --- |
-| `detect-changes.sh` | `ci.yml` `changes` | docs-only decision (§10.3) |
-| `detect-changes_test.sh` | `make ci-scripts-test` | its 22 regression cases |
-| `docs-mermaid-sync.sh` | `validate-quality.yml`, `docs.yml`, `make docs-check` | every diagram embedded verbatim in `ARCHITECTURE.md` |
+| `docs-mermaid-sync.sh` | `validate-quality.yml`, `make docs-check` | every diagram embedded verbatim in `ARCHITECTURE.md` |
 | `coverage-gate.sh` | `validate-test.yml`, `make coverage-gate` | the 97% gate (§9.5) |
 | `arch-lint.sh` | `validate-test.yml`, `make arch-lint` | installs and runs go-arch-lint (§3.2) |
-| `api-compat.sh` | `ci.yml`, `release.yml`, `make api-compat` | apidiff against the last stable tag (§10.6, §11.2) |
+| `api-compat.sh` | `validate-quality.yml`, `release.yml`, `make api-compat` | apidiff against the last stable tag (§10.6, §11.2) |
 | `pr-summary.js` | `ci.yml` `pr-summary` | the summary and comment (§10.7) |
 | `verify-release-tag.sh` | `release.yml` `verify` | dispatch ref, tag at HEAD, tag on `origin/main`, major matches `/vN` (§11.2) |
 | `changelog-section.sh` | sourced by the two below | which CHANGELOG section documents a tag (a pre-release may use its base version's) |
@@ -928,7 +922,7 @@ sha256sum -c checksums.txt
 | 15 | No `skip-ci` label | A skipped required check counts as passing, so a label on a ready pull request allowed a merge no job had tested. Drafts still skip: GitHub refuses to merge one (§10.3). |
 | 16 | Coverage gated at 97% | The same level as `platform-pgcommon`; the library's executable code is small and pure, and every error path is reachable from a test (§9.5). |
 | 17 | CI keeps only the no-op jobs the org ruleset requires | `Build image (cache)` and `Smoke tests` stay in `ci.yml` because the ruleset on `main` (id 17391267) requires them and a required check that never reports blocks every pull request; nothing depends on them. `Lint Dockerfile` (not required) and every placeholder in `release.yml` (tags are not branch-protected) are gone (§10.2, §10.6). |
-| 18 | Architecture diagrams are kept in sync by a check, not by hand | `iam-org-membership` keeps its embedded diagrams in sync by hand; here `make docs-check` (`platform-pgcommon`'s `docs-mermaid-sync.sh`) fails CI when an `ARCHITECTURE.md` block and its `.mmd` source differ, and `docs.yml` runs it on documentation-only changes (§10.4). |
+| 18 | Architecture diagrams are kept in sync by a check, not by hand | `iam-org-membership` keeps its embedded diagrams in sync by hand; here `make docs-check` (`platform-pgcommon`'s `docs-mermaid-sync.sh`) fails CI when an `ARCHITECTURE.md` block and its `.mmd` source differ (§10.4). |
 
 ## Appendix B — Section Map (rev 2.19 → rev 2.20)
 

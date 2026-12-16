@@ -6,13 +6,10 @@
 // A pull request from a fork gets a read-only GITHUB_TOKEN, whatever the
 // job's `permissions:` say, so the comment call answers 403. That must not
 // fail this required check: the summary is still written, and the comment is
-// skipped with a notice. The check fails only when `changes` did not succeed.
+// skipped with a notice.
 const needs = JSON.parse(process.env.NEEDS_JSON || '{}');
-// ci.yml's `changes` job: run=false when the PR touches only documentation
-// or is a draft — every build/test job below is then skipped on purpose.
-// DOCS_ONLY tells the two cases apart.
+// True on a draft: every build/test job below is then skipped on purpose.
 const ciSkipped = process.env.CI_SKIPPED === 'true';
-const docsOnly = process.env.DOCS_ONLY === 'true';
 
 function icon(r) {
   if (r === 'success') return '✅';
@@ -34,13 +31,7 @@ const rows = [
   ['OWASP Dependency-Check', 'validate-dependencies'],
 ];
 
-// Informational: an incompatible change warns here and blocks only at
-// release (unless the release bumps the major version).
-const infoRows = [
-  ['API compatibility (informational)', 'api-compat'],
-];
-
-const table = rows.concat(infoRows)
+const table = rows
   .map(function (row) {
     const label = row[0];
     const key   = row[1];
@@ -55,20 +46,15 @@ const table = rows.concat(infoRows)
 const allPassed = rows.every(function (row) {
   return needs[row[1]]?.result === 'success';
 });
-const changesOk = needs['changes']?.result === 'success';
-const headline = !changesOk
-  ? '❌ Change detection failed — the pipeline did not run'
-  : ciSkipped
-    ? (docsOnly
-      ? '📝 Documentation-only change — build and test jobs skipped'
-      : '⏭️ CI skipped — draft PR')
-    : allPassed
-      ? '✅ All checks passed — ready to merge'
-      : '❌ Some checks failed';
+const headline = ciSkipped
+  ? '⏭️ CI skipped — draft PR'
+  : allPassed
+    ? '✅ All checks passed — ready to merge'
+    : '❌ Some checks failed';
 
-const note = ciSkipped && !docsOnly
+const note = ciSkipped
   ? '_Draft PR — mark it ready for review to run the full suite._'
-  : '📦 Library module — no image to build; Trivy scans go.mod/go.sum. API changes since the last release: see the API compatibility job.';
+  : '📦 Library module — no image to build; Trivy scans go.mod/go.sum. API changes since the last release: see the apidiff step of the quality job.';
 
 const marker = '<!-- ci-pr-summary -->';
 const body = [
@@ -126,10 +112,4 @@ try {
     'PR comment not posted (' + err.status + (isFork ? ', fork PR: read-only token' : '') +
     '); the summary is in this job\'s step summary.',
   );
-}
-
-// If change detection failed, every gated job was skipped, and a skipped job
-// counts as passing for branch protection — so this required check fails.
-if (!changesOk) {
-  core.setFailed('ci.yml changes job did not succeed (' + (needs['changes']?.result || 'missing') + ')');
 }
