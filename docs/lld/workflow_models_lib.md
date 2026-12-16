@@ -24,6 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
+| 2.37 | 2026-12-16 | **Built with Go 1.27.5, and an OWASP scan** (§10.2, §10.4, §11.2, §12). The `toolchain` line builds and tests the library with Go 1.27.5; the `go` directive, a consumer's minimum, stays at 1.26.9. CI and the release run OWASP Dependency-Check on `go.mod`. No type, behaviour or wire change. |
 | 2.36 | 2026-11-03 | **The consumers' pin is `v2.1.1-rc.1`** (header, §1.2, §13). Definition and the Execution Service pin the release candidate of `v2.1.1`, which is `v2.1.0` plus the shorter allowed-elements list (rev 2.35); the status keeps naming `v2.1.0` as the latest release until `v2.1.1` is tagged. |
 | 2.35 | 2026-11-03 | **The allowlist holds only accepted elements** (§4.6). `eventBasedGateway` and `intermediateCatchEvent` are removed from it: Definition refuses both as planned and not yet implemented, yet the allowed-elements route, which serves this list, showed them to designers as allowed. Release `v2.1.1`; the status keeps naming `v2.1.0` until the tag is cut. |
 | 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
@@ -706,6 +707,7 @@ Also under `.github/`: `CODEOWNERS` (every path, `.github/workflows/` and `pkg/`
 ```text
 changes ──┬─► validate-test ──────► trivy ────────┐
           ├─► validate-quality ───────────────────┤
+          ├─► validate-dependencies ──────────────┤
           ├─► api-compat (informational) ─────────┤──► pr-summary (pull requests only)
           ├─► build-image* ───────────────────────┤
           └─► smoke* ─────────────────────────────┘
@@ -718,6 +720,7 @@ changes ──┬─► validate-test ──────► trivy ────�
 | `changes` | Detect changes | — | Decides `run` (§10.3) |
 | `validate-test` | **Validate / Test / test** (required) | `changes` | §10.5 |
 | `validate-quality` | **Validate / Quality / quality** (required) | `changes` | §10.4 |
+| `validate-dependencies` | Validate / Dependencies / dependency-scan | `changes` | OWASP Dependency-Check on `go.mod`, CVSS 7 |
 | `api-compat` | API compatibility | `changes` | Informational, §10.6 |
 | `trivy` | **Trivy CVE scan** (required) | `changes`, `validate-test` | §10.6 |
 | `build-image` | **Build image (cache)** (required) | `changes` | No-op placeholder, §10.6 |
@@ -754,7 +757,7 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 | Lint | `make lint` (golangci-lint from `tools/`) | any linter reports, missing doc comments included |
 | CI script tests | `make ci-scripts-test` | a `detect-changes.sh` case regresses |
 | Architecture diagram sync | `make docs-check` | a `docs/architecture/mermaid/*.mmd` differs from its block in `ARCHITECTURE.md` |
-| Vulnerability check | `make vuln-check` (govulncheck `v1.1.4` over `./pkg/...`) | a reachable known vulnerability |
+| Vulnerability check | `make vuln-check` (govulncheck `v1.11.0` over `./pkg/...`) | a reachable known vulnerability |
 
 ### 10.5 Validate / Test
 
@@ -825,6 +828,7 @@ Residual build-list items not already covered by §6–§9 above:
 ```text
 verify ──┬─► validate-test ──────┬──► trivy ─────────────────┐
          ├─► validate-quality ───┴──► build-source-archive ──┤──► publish
+         ├─► validate-dependencies ──────────────────────────┤
          └─► api-compat ─────────────────────────────────────┘
 ```
 
@@ -832,6 +836,7 @@ verify ──┬─► validate-test ──────┬──► trivy ──
 | --- | --- |
 | `verify` — Verify tag + CHANGELOG | `verify-release-tag.sh`: a dispatch was started from `main` or from the tag itself (GitHub runs the dispatching ref's workflows); HEAD is the tag's commit; the commit is on `origin/main`; the tag's major matches the module path's `/vN`. `verify-changelog-entry.sh`: `CHANGELOG.md` has the version's section. |
 | `validate-test`, `validate-quality` | §10.5 and §10.4 at the tag. |
+| `validate-dependencies` | OWASP Dependency-Check on `go.mod` at the tag: CVSS 7 fails the release. Suppressions only in `config/dependency-check-suppressions.xml`, each with a reason, an owner and an expiry. |
 | `api-compat` | `make api-compat API_NEW_VERSION=<tag>`: **blocking** — an incompatible exported-API change since the highest stable tag below this one fails unless the tag bumps the major version. |
 | `trivy` | Filesystem scan, `tools/` skipped: CRITICAL, HIGH or UNKNOWN fixed vulnerabilities fail the release; SARIF to the Security tab; CycloneDX SBOM artifact. |
 | `build-source-archive` | After both validate gates: `git archive` of the tag without `tools/` — the tree the module proxy serves — and its `.sha256`. |
@@ -859,7 +864,7 @@ sha256sum -c checksums.txt
 - **Attack surface.** Passive data types and pure functions: no I/O, no network, no secrets, no external code. Decoding untrusted JSON, and bounding its size, depth and field counts, is the consuming service's responsibility (`SECURITY.md`, Trust model).
 - **Resource bound.** `ExpandCalls` is the one code path whose cost depends on its input: nested calls multiply. It refuses a missing budget (`ErrNoStageBudget`) and stops at the budget (`ErrPlanTooLarge`), so a crafted or mistaken plan cannot exhaust a consumer's memory (§5.2).
 - **No shared mutable state.** No exported variable can be changed by one importer to affect another; the allowlist is a function returning a copy (§5.6).
-- **Dependencies.** None in the library (§3.1). govulncheck runs on every change (§10.4) and Trivy on every change and every release (§10.6, §11.2).
+- **Dependencies.** None in the library (§3.1). govulncheck runs on every change (§10.4), and Trivy and OWASP Dependency-Check on every change and every release (§10.6, §11.2).
 - **Supply chain.** Every action is pinned to a commit SHA and the quality gate fails an unpinned one; checkouts never persist credentials; the validate workflows receive one read-only secret, passed explicitly; releases are Cosign-signed and verified before publishing (§11.2); `CODEOWNERS` requires the workflow team's review on every path.
 - **Known gaps in release integrity.** No ruleset protects the release tags, and GitHub releases are mutable. A moved tag is caught by an existing consumer's `go.sum`, but this private module is fetched with `GONOSUMDB`, so a fresh `go get` would not consult the public checksum database and would receive the moved tag's code. Protecting `refs/tags/v*` against update and deletion, and enabling immutable releases, closes both (§13).
 - **Reporting.** By email, per `SECURITY.md`, never in a public issue.

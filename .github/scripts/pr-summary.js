@@ -31,6 +31,7 @@ const rows = [
   [COVERAGE_LABEL,                                  'validate-test'],
   ['Code quality (fmt · tidy · vet · lint · vuln)', 'validate-quality'],
   ['Trivy CVE scan (go.mod / go.sum)',              'trivy'],
+  ['OWASP Dependency-Check', 'validate-dependencies'],
 ];
 
 // Informational: an incompatible change warns here and blocks only at

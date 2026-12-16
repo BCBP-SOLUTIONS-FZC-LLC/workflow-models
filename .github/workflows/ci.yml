@@ -131,6 +131,17 @@ jobs:
     secrets:
       CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
 
+  # OWASP Dependency-Check on go.mod, blocking at CVSS 7.
+  validate-dependencies:
+    name: Validate / Dependencies
+    needs: [changes]
+    uses: ./.github/workflows/validate-dependencies.yml
+    with:
+      skip: ${{ needs.changes.outputs.run != 'true' }}
+    secrets:
+      CI_REPO_READ_TOKEN: ${{ secrets.CI_REPO_READ_TOKEN }}
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
   # ── informational: exported-API changes since the last release ──────────
   # Warns (never fails) on an incompatible change: the next version is
   # decided at release time, where release.yml runs the same check blocking.
@@ -283,7 +294,7 @@ jobs:
   pr-summary:
     name: PR summary
     runs-on: ubuntu-latest
-    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image, smoke]
+    needs: [changes, validate-test, validate-quality, api-compat, trivy, build-image, smoke, validate-dependencies]
     if: always() && github.event_name == 'pull_request'
     timeout-minutes: 5
     permissions:

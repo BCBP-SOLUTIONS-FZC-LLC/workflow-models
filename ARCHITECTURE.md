@@ -341,15 +341,16 @@ graph LR
     changes["Detect changes<br/>docs-only? draft PR?"]
     vt["Validate / Test / test<br/>race + coverage ≥ 97% · arch-lint · build"]
     vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · diagram sync · govulncheck"]
+    vd["Validate / Dependencies<br/>OWASP Dependency-Check · CVSS 7"]
     api["API compatibility<br/>apidiff — informational"]
     trivy["Trivy CVE scan<br/>fs scan · SARIF · SBOM (tools/ skipped)"]
     bi["Build image (cache)<br/>no-op — org ruleset only"]
     smoke["Smoke tests<br/>no-op — org ruleset only"]
     prs["PR summary<br/>pull requests only"]
 
-    changes --> vt & vq & api & bi & smoke
+    changes --> vt & vq & vd & api & bi & smoke
     vt --> trivy
-    vt & vq & api & trivy & bi & smoke --> prs
+    vt & vq & vd & api & trivy & bi & smoke --> prs
 ```
 
 ### Release pipeline
@@ -363,15 +364,16 @@ graph LR
     verify["Verify tag + CHANGELOG<br/>tag at HEAD · on origin/main · major = /vN"]
     vt["Validate / Test"]
     vq["Validate / Quality"]
+    vd["Validate / Dependencies<br/>OWASP Dependency-Check · CVSS 7"]
     api["API compatibility<br/>BLOCKING unless major bump"]
     trivy["Trivy CVE scan<br/>fails on CRITICAL/HIGH/UNKNOWN · SBOM"]
     src["Build source archive<br/>git archive without tools/ + .sha256"]
     pub["GitHub Release<br/>notes · checksums.txt · Cosign sign-blob + verify"]
 
-    verify --> vt & vq & api
+    verify --> vt & vq & vd & api
     vt --> trivy
     vt & vq --> src
-    verify & vt & vq & api & trivy & src --> pub
+    verify & vt & vq & vd & api & trivy & src --> pub
 ```
 
 ### Versioning safety

@@ -6,6 +6,14 @@ This is a library: a version is a git tag consumers `go get` (`…/workflow-mode
 
 ## [Unreleased]
 
+### Changed
+
+- The library is built and tested with Go 1.27.5 (`toolchain` in `go.mod`), with golangci-lint v2.16.0 and govulncheck v1.11.0. The `go` directive, the minimum a consumer needs, stays at 1.26.9.
+
+### Security
+
+- **CI runs OWASP Dependency-Check on `go.mod`** (`validate-dependencies.yml`), as the platform libraries do. A finding of CVSS 7 or above fails the pull request, `main` and the release. A suppression lives only in `config/dependency-check-suppressions.xml`, one CVE at a time, with its reason, owner and an expiry of 16 March 2027. It needs the organization secret `NVD_API_KEY`; a pull request without access to it is skipped with a notice.
+
 ## [2.1.1] - 2026-11-03
 
 Shipped first as `v2.1.1-rc.1`. No type, function or wire change; the content of one list changes.

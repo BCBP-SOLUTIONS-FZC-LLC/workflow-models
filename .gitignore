@@ -39,3 +39,6 @@ go.work.sum
 
 # Build output
 bin/
+
+# OWASP Dependency-Check report
+/target/

@@ -34,7 +34,7 @@ TEST_PKGS := ./pkg/...
 COVER_PKG_LIST := $(shell $(GO) list ./pkg/... 2>/dev/null | tr '\n' ',' | sed 's/,$$//')
 
 # Tool versions pinned for CI reproducibility. To upgrade, bump here.
-GOVULNCHECK_VERSION ?= v1.1.4
+GOVULNCHECK_VERSION ?= v1.11.0
 APIDIFF_VERSION     ?= v0.0.0-20260908205506-85c1c2202aba
 
 # api-compat: empty = informational (CI); vX.Y.Z = blocking (release.yml).

@@ -37,7 +37,7 @@ make design-sync-check     # documents kept in the design repository equal their
 make docs-check            # ARCHITECTURE.md embeds every docs/architecture/mermaid/*.mmd verbatim
 make api-compat            # apidiff vs the last stable tag; API_NEW_VERSION=vX.Y.Z makes it blocking (release)
 make mod-verify            # go mod verify, root + tools/
-make vuln-check            # govulncheck v1.1.4 on ./pkg/...
+make vuln-check            # govulncheck v1.11.0 on ./pkg/...
 make test / test-unit      # all tests, verbose / without -race
 make test-ci / race        # -race + coverage.out (CI) / -race without coverage
 make test-fuzz             # fuzz ExpandCalls/ExternalWaits (FUZZTIME=60s)
