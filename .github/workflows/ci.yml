@@ -3,15 +3,14 @@
 # Same structure as platform-pgcommon's ci.yml, scoped to a library that
 # builds no image. Parallel flow:
 #
-#   validate-test ──────► trivy ────────┐
+#   validate-test ──────┬──► trivy ─────┐
+#   build-image* ───────┘    smoke* ────┤──► pr-summary (PR events only)
 #   validate-quality ───────────────────┤
-#   validate-dependencies ──────────────┤──► pr-summary (PR events only)
-#   build-image* ───────────────────────┤
-#   smoke* ─────────────────────────────┘
+#   validate-dependencies ──────────────┘
 #
 #   * no-op placeholders, kept only because the org ruleset requires them
-#     (see below). Nothing depends on them: there is no image to build, scan
-#     or smoke-test, so trivy scans the repository after validate-test.
+#     (see below). trivy and smoke need validate-test and build-image, as in
+#     the IAM services; trivy scans the repository, as there is no image.
 #
 # A draft PR skips the jobs while iterating (never on push:
 # github.event.pull_request.* exists only on PRs). GitHub refuses to merge a
@@ -111,6 +110,7 @@ jobs:
   smoke:
     name: Smoke tests
     runs-on: ubuntu-latest
+    needs: [validate-test, build-image]
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     timeout-minutes: 2
     steps:
@@ -121,7 +121,7 @@ jobs:
   trivy:
     name: Trivy CVE scan
     runs-on: ubuntu-latest
-    needs: [validate-test]
+    needs: [validate-test, build-image]
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     timeout-minutes: 15
     permissions:

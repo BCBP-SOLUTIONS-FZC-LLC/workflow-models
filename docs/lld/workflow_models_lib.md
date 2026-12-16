@@ -24,7 +24,7 @@ Newest first. Rows up to rev 2.19 cite the section numbers of the pre-2.20 layou
 
 | Rev | Date | Change |
 | --- | --- | --- |
-| 2.37 | 2026-12-16 | **Built with Go 1.27.5, and an OWASP scan** (§10, §11.2, §12). The `toolchain` line builds and tests the library with Go 1.27.5; the `go` directive, a consumer's minimum, stays at 1.26.9. CI and the release run OWASP Dependency-Check on `go.mod`. A pull request shows only the required checks and that scan: the CHANGELOG check and the API report are steps of the quality job, and the docs-only skip is removed. No type, behaviour or wire change. |
+| 2.37 | 2026-12-16 | **Built with Go 1.27.5, and an OWASP scan** (§10, §11.2, §12). The `toolchain` line builds and tests the library with Go 1.27.5; the `go` directive, a consumer's minimum, stays at 1.26.9. CI and the release run OWASP Dependency-Check on `go.mod`. A pull request shows only the required checks and that scan: the CHANGELOG check and the API report are steps of the quality job, Trivy and the smoke placeholder need the tests and the image job, and the docs-only skip is removed. No type, behaviour or wire change. |
 | 2.36 | 2026-11-03 | **The consumers' pin is `v2.1.1-rc.1`** (header, §1.2, §13). Definition and the Execution Service pin the release candidate of `v2.1.1`, which is `v2.1.0` plus the shorter allowed-elements list (rev 2.35); the status keeps naming `v2.1.0` as the latest release until `v2.1.1` is tagged. |
 | 2.35 | 2026-11-03 | **The allowlist holds only accepted elements** (§4.6). `eventBasedGateway` and `intermediateCatchEvent` are removed from it: Definition refuses both as planned and not yet implemented, yet the allowed-elements route, which serves this list, showed them to designers as allowed. Release `v2.1.1`; the status keeps naming `v2.1.0` until the tag is cut. |
 | 2.34 | 2026-10-21 | **`v2.1.0` is the latest release** (header, §1.2). The status names `v2.1.0`, tagged on `main`, where it named `v2.0.2` and the candidates `rc.1` to `rc.3`; the services pin `v2.1.0-rc.3`, whose code is `v2.1.0`'s. No type, behaviour or wire change. |
@@ -704,13 +704,12 @@ Also under `.github/`: `CODEOWNERS` (every path, `.github/workflows/` and `pkg/`
 ### 10.2 Pipeline and required checks
 
 ```text
-validate-test ──────► trivy ────────┐
+validate-test ──────┬──► trivy ─────┐
+build-image* ───────┘    smoke* ────┤──► pr-summary (pull requests only)
 validate-quality ───────────────────┤
-validate-dependencies ──────────────┤──► pr-summary (pull requests only)
-build-image* ───────────────────────┤
-smoke* ─────────────────────────────┘
+validate-dependencies ──────────────┘
 
-* no-op placeholders, required by the org ruleset only; nothing depends on them
+* no-op placeholders, required by the org ruleset only
 ```
 
 | Job (id) | Check name | Needs | Gate |
@@ -718,9 +717,9 @@ smoke* ────────────────────────�
 | `validate-test` | **Validate / Test / test** (required) | — | §10.5 |
 | `validate-quality` | **Validate / Quality / quality** (required) | — | §10.4 |
 | `validate-dependencies` | Validate / Dependencies / dependency-scan | — | OWASP Dependency-Check on `go.mod`, CVSS 7 |
-| `trivy` | **Trivy CVE scan** (required) | `validate-test` | §10.6 |
+| `trivy` | **Trivy CVE scan** (required) | `validate-test`, `build-image` | §10.6 |
 | `build-image` | **Build image (cache)** (required) | — | No-op placeholder, §10.6 |
-| `smoke` | **Smoke tests** (required) | — | No-op placeholder, §10.6 |
+| `smoke` | **Smoke tests** (required) | `validate-test`, `build-image` | No-op placeholder, §10.6 |
 | `pr-summary` | **PR summary** (required) | every job above | §10.7 |
 
 The six required checks are set by the org-wide ruleset `BCBP-SOLUTIONS-FZC-LLC` (id 17391267) on `main`. `Build image (cache)` and `Smoke tests` exist only so that ruleset resolves: a required check that never reports leaves every pull request waiting, so they stay until org admins exempt this repository (§13). `Lint Dockerfile` is not required by the ruleset and was removed (rev 2.25). A pull request shows no check beyond these six and the dependency scan: a new gate is a step of an existing job.
@@ -771,7 +770,7 @@ The workflow always runs, and the jobs behind required checks are skipped by `if
 
 - **Trivy CVE scan** (`trivy`, 15 min, after `validate-test`). A filesystem scan of the repository, `tools/` skipped (§3.1): a table scan failing on CRITICAL, HIGH or UNKNOWN fixed vulnerabilities, a SARIF scan uploaded to the GitHub Security tab from `main` only (on a pull request the upload adds a check of its own), and a CycloneDX SBOM uploaded as an artifact for 90 days. trivy-action caches its own database.
 - **API compatibility** (a step of `validate-quality` on a pull request). `make api-compat` runs `api-compat.sh`: apidiff of every package under `pkg/` against the highest stable tag, comparing across a module-path change (`…/workflow-models` → `…/v2`). Informational in CI — it warns, never fails, because the next version is decided at release time, where the same check blocks (§11.2).
-- **Build image (cache)**, **Smoke tests**: one-step no-op jobs explaining that the repository has no Dockerfile, image or runtime, kept only for the org ruleset. No real job depends on them: Trivy scans the repository after `validate-test`.
+- **Build image (cache)**, **Smoke tests**: one-step no-op jobs explaining that the repository has no Dockerfile, image or runtime, kept only for the org ruleset. Trivy and the smoke placeholder need `validate-test` and `build-image`, the job order of the IAM services.
 
 ### 10.7 PR summary
 
