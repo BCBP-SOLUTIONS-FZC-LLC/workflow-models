@@ -1,13 +1,11 @@
 graph LR
-    changes["Detect changes<br/>docs-only? draft PR?"]
     vt["Validate / Test / test<br/>race + coverage ≥ 97% · arch-lint · build"]
-    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · CI-script tests · diagram sync · govulncheck"]
-    api["API compatibility<br/>apidiff — informational"]
-    trivy["Trivy CVE scan<br/>fs scan · SARIF · SBOM (tools/ skipped)"]
+    vq["Validate / Quality / quality<br/>mod-verify · SHA pins · fmt · tidy · vet · lint · diagram sync · govulncheck · on a PR: CHANGELOG entry, API report"]
+    vd["Validate / Dependencies<br/>OWASP Dependency-Check · CVSS 7"]
+    trivy["Trivy CVE scan<br/>fs scan · SARIF on main · SBOM (tools/ skipped)"]
     bi["Build image (cache)<br/>no-op — org ruleset only"]
     smoke["Smoke tests<br/>no-op — org ruleset only"]
     prs["PR summary<br/>pull requests only"]
 
-    changes --> vt & vq & api & bi & smoke
     vt --> trivy
-    vt & vq & api & trivy & bi & smoke --> prs
+    vt & vq & vd & trivy & bi & smoke --> prs

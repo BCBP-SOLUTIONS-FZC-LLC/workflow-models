@@ -24,7 +24,7 @@ Consumers set `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` and `go get github
 
 ```bash
 make setup           # go mod download (root + tools/) and install the pre-commit hook — no .env, no runtime config
-make ci              # every CI gate: design-sync-check-test tidy-check fmt-check vet lint arch-lint ci-scripts-test docs-check vuln-check test-ci coverage-gate build
+make ci              # every CI gate: design-sync-check-test tidy-check fmt-check vet lint arch-lint docs-check vuln-check test-ci coverage-gate build
 make help            # every target with a one-line description
 
 make tidy / tidy-check     # go mod tidy for root + tools/ / fail if either is not tidy
@@ -32,12 +32,11 @@ make fmt / fmt-check       # gofmt -l -w . / verify formatting (CI)
 make vet                   # go vet ./...
 make lint                  # golangci-lint from tools/ (go tool -modfile=tools/go.mod) — doc comments enforced
 make arch-lint             # go-arch-lint v1.19.0 against .go-arch-lint.yml
-make ci-scripts-test       # detect-changes.sh regression tests (22 cases)
 make design-sync-check     # documents kept in the design repository equal their copies (DESIGN_DIR=<checkout>, or GH_TOKEN reads Haroon-BCBP/design; local only, CI does not read the personal design repository); design-sync-check-test is its own test
 make docs-check            # ARCHITECTURE.md embeds every docs/architecture/mermaid/*.mmd verbatim
 make api-compat            # apidiff vs the last stable tag; API_NEW_VERSION=vX.Y.Z makes it blocking (release)
 make mod-verify            # go mod verify, root + tools/
-make vuln-check            # govulncheck v1.1.4 on ./pkg/...
+make vuln-check            # govulncheck v1.11.0 on ./pkg/...
 make test / test-unit      # all tests, verbose / without -race
 make test-ci / race        # -race + coverage.out (CI) / -race without coverage
 make test-fuzz             # fuzz ExpandCalls/ExternalWaits (FUZZTIME=60s)
@@ -106,9 +105,9 @@ CI gates coverage at **97%** (`.github/scripts/coverage-gate.sh`; last run 98.4%
 
 ## CI and Releases
 
-Workflows: `ci.yml` (orchestrator; push and PR to `main`/`master`), `validate-test.yml` and `validate-quality.yml` (reusable gates), `changelog-check.yml` (PRs touching `pkg/**`/`go.mod`/`go.sum` need a CHANGELOG entry), `docs.yml` (diagram sync on documentation-only changes), `release.yml` (tag-triggered). Every third-party action is pinned to a commit SHA — the quality gate fails an unpinned one. `ci.yml`'s `changes` job skips build/test for documentation-only changes and draft PRs; there is deliberately no `skip-ci` label (a skipped required check counts as passing).
+Workflows: `ci.yml` (orchestrator; push and PR to `main`/`master`), `validate-test.yml` and `validate-quality.yml` (reusable gates; the quality gate also requires a CHANGELOG entry on a PR touching `pkg/**`/`go.mod`/`go.sum` and reports API changes), `validate-dependencies.yml`, `release.yml` (tag-triggered). Every third-party action is pinned to a commit SHA — the quality gate fails an unpinned one. `ci.yml` skips build/test for draft PRs; there is deliberately no `skip-ci` label (a skipped required check counts as passing).
 
-The **org-wide ruleset** on `main` (`BCBP-SOLUTIONS-FZC-LLC`, id 17391267 — `gh api repos/BCBP-SOLUTIONS-FZC-LLC/workflow-models/rules/branches/main`) requires 6 checks: `Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`. There is no Dockerfile, image or runtime, so `Build image (cache)` and `Smoke tests` are no-op jobs depending only on `changes` — **do not delete them** while the ruleset requires them: a required check that never reports blocks every PR. `Lint Dockerfile` is not required and was removed; `release.yml` has no placeholders (tags are not branch-protected). Ask org admins for a Dockerfile-less-repo exemption, then drop the two.
+The **org-wide ruleset** on `main` (`BCBP-SOLUTIONS-FZC-LLC`, id 17391267 — `gh api repos/BCBP-SOLUTIONS-FZC-LLC/workflow-models/rules/branches/main`) requires 6 checks: `Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`. There is no Dockerfile, image or runtime, so `Build image (cache)` and `Smoke tests` are no-op jobs — **do not delete them** while the ruleset requires them: a required check that never reports blocks every PR. `Lint Dockerfile` is not required and was removed; `release.yml` has no placeholders (tags are not branch-protected). Ask org admins for a Dockerfile-less-repo exemption, then drop the two.
 
 The same ruleset requires a PR with **one approving review from a code owner** (`@BCBP-SOLUTIONS-FZC-LLC/workflow`: Haroon-BCBP, vijay-bcbp), dismisses stale approvals on push, and requires linear history. It covers only `main` — tags and releases are unprotected (LLD §13).
 

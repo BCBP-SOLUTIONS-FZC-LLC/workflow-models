@@ -17,7 +17,7 @@ name: Validate / Test
         default: ''
       skip:
         description: >-
-          Skip the job (ci.yml: documentation-only change or draft PR). Skipped here, not at the caller, so the required
+          Skip the job (ci.yml: draft PR). Skipped here, not at the caller, so the required
           check "<workflow> / <job>" still reports (a skipped job counts as
           success for branch protection).
         type: boolean

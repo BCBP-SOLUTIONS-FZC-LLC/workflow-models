@@ -190,7 +190,7 @@ Test files are excluded, so `dsl_test` may import `dsltest`. `depOnAnyVendor: fa
 
 ### Dependencies
 
-None. The root `go.mod` has no `require` block and `go.sum` is empty. golangci-lint lives in a separate module, `tools/go.mod`, so its ~200 modules never enter a consumer's module graph. govulncheck (`v1.1.4`), go-arch-lint (`v1.19.0`) and apidiff are pinned and run with `go run`/`go install`.
+None. The root `go.mod` has no `require` block and `go.sum` is empty. golangci-lint lives in a separate module, `tools/go.mod`, so its ~200 modules never enter a consumer's module graph. govulncheck (`v1.11.0`), go-arch-lint (`v1.19.0`) and apidiff are pinned and run with `go run`/`go install`.
 
 ---
 
@@ -257,7 +257,7 @@ Change imports to `…/workflow-models/v2/pkg/…`; adapt to the `v1.4.0-rc.2` r
 
 ### Prerequisites
 
-- Go 1.26.9+
+- Go 1.26.9+ (the `toolchain` line builds it with Go 1.27.5)
 - `GOPRIVATE=github.com/BCBP-SOLUTIONS-FZC-LLC/*` (`GONOSUMDB` too) — only needed to work in a Go workspace with a consuming service; this module has no private dependency
 - No Docker, database, `.env` or running service — the library has no runtime
 
@@ -280,11 +280,10 @@ make ci      # every CI gate, locally
 | `make fmt` / `make fmt-check` / `make vet` | Go basics; `fmt-check` mirrors CI, does not modify files |
 | `make lint` | golangci-lint from the `tools/` module — doc comments on every exported identifier enforced |
 | `make arch-lint` | go-arch-lint against `.go-arch-lint.yml` (the same script CI runs) |
-| `make ci-scripts-test` | Regression tests for `detect-changes.sh` (22 cases) |
 | `make docs-check` | Every `docs/architecture/mermaid/*.mmd` embedded verbatim in `ARCHITECTURE.md` |
 | `make api-compat` | apidiff of the exported API since the last stable tag (`API_NEW_VERSION=vX.Y.Z` makes it blocking, as at release) |
 | `make mod-verify` | `go mod verify`, both modules |
-| `make vuln-check` | govulncheck `v1.1.4` on `./pkg/...` |
+| `make vuln-check` | govulncheck `v1.11.0` on `./pkg/...` |
 | `make test` | All tests, verbose |
 | `make test-ci` | All tests with `-race` + cross-package coverage into `coverage.out` (used in CI) |
 | `make test-unit` | All tests, no race detector (fast) |
@@ -294,7 +293,7 @@ make ci      # every CI gate, locally
 | `make build` | Compile-check every package — no binary ships |
 | `make cover` / `make cover-func` | Coverage HTML report / per-function summary |
 | `make design-sync-check` / `make design-sync-check-test` | Fail when a document kept here and in the design repository differs (`DESIGN_DIR=<checkout>`, or `GH_TOKEN` reads `Haroon-BCBP/design`); local only, because CI does not read the personal design repository |
-| `make ci` | Every CI gate: design-sync-check-test, tidy-check, fmt-check, vet, lint, arch-lint, ci-scripts-test, docs-check, vuln-check, test-ci, coverage-gate, build |
+| `make ci` | Every CI gate: design-sync-check-test, tidy-check, fmt-check, vet, lint, arch-lint, docs-check, vuln-check, test-ci, coverage-gate, build |
 | `make godoc` | Serve the package docs and examples via pkgsite at `http://localhost:8080` |
 | `make help` | Every target with a one-line description |
 | `make clean` | Remove coverage artefacts |
@@ -445,7 +444,7 @@ There are **no environment variables**: the library reads no configuration at ru
 | `GOPRIVATE` / `GONOSUMDB` | `github.com/BCBP-SOLUTIONS-FZC-LLC/*` | Exported for Go workspaces with sibling private modules |
 | `FUZZTIME` | `60s` | `make test-fuzz` duration |
 | `API_NEW_VERSION` | — | `make api-compat`: empty = informational, `vX.Y.Z` = blocking unless a major bump |
-| `GOVULNCHECK_VERSION` / `APIDIFF_VERSION` | `v1.1.4` / pinned pseudo-version | Tool pins |
+| `GOVULNCHECK_VERSION` / `APIDIFF_VERSION` | `v1.11.0` / pinned pseudo-version | Tool pins |
 | `COVERAGE_THRESHOLD` | `97` | Read by `coverage-gate.sh` |
 
 CI reads one optional secret, `CI_REPO_READ_TOKEN` (checkout of a private repo; `github.token` is the fallback), passed explicitly to the validate workflows. No `GO_PRIVATE_TOKEN` is needed: the module has no private dependency.
@@ -501,13 +500,12 @@ git push origin vX.Y.Z
 
 ## CI
 
-Six workflow files:
+Five workflow files:
 
-- **`ci.yml`** — orchestrator, on pushes and pull requests to `main` and `master`. A `changes` job skips the expensive jobs for documentation-only changes and draft pull requests (there is no `skip-ci` label: a skipped required check counts as passing), then runs `validate-test.yml` and `validate-quality.yml` in parallel with API compatibility (apidiff, informational), a Trivy filesystem scan + SBOM (after `validate-test`), two no-op jobs required by the org ruleset (`Build image (cache)`, `Smoke tests` — no Dockerfile or runtime exists; nothing depends on them) and the PR summary.
+- **`ci.yml`** — orchestrator, on pushes and pull requests to `main` and `master`. A draft pull request skips the jobs (there is no `skip-ci` label: a skipped required check counts as passing). Otherwise it runs `validate-test.yml`, `validate-quality.yml` and `validate-dependencies.yml` in parallel, a Trivy filesystem scan + SBOM (after `validate-test`), two no-op jobs required by the org ruleset (`Build image (cache)`, `Smoke tests` — no Dockerfile or runtime exists; nothing depends on them) and the PR summary.
 - **`validate-test.yml`** (reusable) — `make test-ci` (`-race`, coverage) → coverage gate (**97%**) → coverage artifact → arch-lint → `make build`.
-- **`validate-quality.yml`** (reusable) — module download and verify (root + `tools/`) → HTML-escaped-operator check → actions pinned to commit SHAs → format → tidy → vet → lint (doc comments enforced) → CI-script tests → architecture diagram sync → govulncheck.
-- **`changelog-check.yml`** — fails a pull request touching `pkg/**`, `go.mod` or `go.sum` without a `CHANGELOG.md` update.
-- **`docs.yml`** — architecture diagram sync on documentation-only changes, which `ci.yml` skips.
+- **`validate-quality.yml`** (reusable) — module download and verify (root + `tools/`) → HTML-escaped-operator check → actions pinned to commit SHAs → format → tidy → vet → lint (doc comments enforced) → architecture diagram sync → govulncheck. On a pull request it first requires a `CHANGELOG.md` entry for a change to `pkg/**`, `go.mod` or `go.sum`, and last reports the exported-API changes since the last stable tag (apidiff, informational).
+- **`validate-dependencies.yml`** (reusable) — OWASP Dependency-Check on `go.mod`, failing at CVSS 7, in CI and before a release; suppressions only in `config/dependency-check-suppressions.xml`.
 - **`release.yml`** — tag-triggered: verify → re-validate → blocking API compatibility → Trivy → source archive → Cosign-signed GitHub Release.
 
 The six required checks on `main` (`Build image (cache)`, `Trivy CVE scan`, `Smoke tests`, `Validate / Quality / quality`, `Validate / Test / test`, `PR summary`) come from the org-wide ruleset (id 17391267); the two no-ops go once org admins exempt this repo. Details: LLD §10–§11. Merging also needs one approving review from a code owner (`@BCBP-SOLUTIONS-FZC-LLC/workflow`, two members), dismissed on new pushes.
