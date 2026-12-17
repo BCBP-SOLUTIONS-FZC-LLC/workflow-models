@@ -479,7 +479,7 @@ Judgment calls made while bringing the module to `v2.0.0`, where the LLD was sil
 
 ## Documentation assets
 
-Architecture diagrams live as standalone Mermaid source files under `docs/architecture/mermaid/` and are embedded into this document verbatim as fenced code blocks; each section above carries a `> Source:` link back to its `.mmd` file. `make docs-check` (`.github/scripts/docs-mermaid-sync.sh`, also run by `Validate / Quality` and by `docs.yml` on documentation-only changes) fails when a block and its file differ — edit the `.mmd` file, then copy it into the block.
+Architecture diagrams live as standalone Mermaid source files under `docs/architecture/mermaid/` and are embedded into this document verbatim as fenced code blocks; each section above carries a `> Source:` link back to its `.mmd` file. `make docs-check` (`.github/scripts/docs-mermaid-sync.sh`, also run by `Validate / Quality`) fails when a block and its file differ — edit the `.mmd` file, then copy it into the block.
 
 > Source: [`docs/architecture/mermaid/documentation-assets.mmd`](docs/architecture/mermaid/documentation-assets.mmd)
 
